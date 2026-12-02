@@ -39,7 +39,7 @@ export interface Employee {
   rate: number;
   diligenceBonus: number;
   ssoEnabled: boolean;
-  whtAmount: number; // THB withholding tax per month
+  whtAmount: number;
 }
 
 export type AttendanceStatus =
@@ -104,27 +104,27 @@ const THAI_MONTHS = [
 ];
 
 const INITIAL_EMPLOYEES: Employee[] = [
-  { id: '1', empCode: '490001', name: 'CHIH CHIEN-CHENG', department: 'CEO', position: 'CEO', type: 'monthly', rate: 50000, diligenceBonus: 0, ssoEnabled: true, whtAmount: 1792 },
-  { id: '2', empCode: '620011', name: 'Miss Chen Yi-Hui', department: 'Sale', position: 'Sale', type: 'monthly', rate: 50000, diligenceBonus: 0, ssoEnabled: true, whtAmount: 1717 },
-  { id: '3', empCode: '620013', name: 'MR.JEAN FRANCOIS LAUGIER', department: 'Implement', position: 'Implement', type: 'monthly', rate: 75000, diligenceBonus: 0, ssoEnabled: true, whtAmount: 5179.17 },
-  { id: '4', empCode: '630018', name: 'MR. LUKE JOHN MILLIGAN', department: 'Sale', position: 'Sale', type: 'monthly', rate: 70000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 2000 },
-  { id: '5', empCode: '640001', name: 'MRS. SZE SZE KATHY NG', department: 'Sale', position: 'Sale', type: 'monthly', rate: 50000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 1717 },
-  { id: '6', empCode: '650015', name: 'น.ส.บุสรา พินิจภาสกร', department: 'Admin', position: 'Admin', type: 'monthly', rate: 28000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 450 },
-  { id: '7', empCode: '660001', name: 'น.ส.มุกดา อารีย์', department: 'HR', position: 'HR', type: 'monthly', rate: 26000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 350 },
-  { id: '8', empCode: '660002', name: 'น.ส.ราตรี แซ่ดู', department: 'Admin', position: 'Admin', type: 'monthly', rate: 25000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 300 },
-  { id: '9', empCode: '660003', name: 'น.ส.ศานันท์ทินี สืบุ', department: 'Sale', position: 'Sale', type: 'monthly', rate: 27000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 400 },
-  { id: '10', empCode: '660006', name: 'Ms.Zhaoli Tan', department: 'Operation', position: 'Operation', type: 'monthly', rate: 32000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 750 },
-  { id: '11', empCode: '670001', name: 'MR.LI GAOSONG', department: 'Implement', position: 'Implement', type: 'monthly', rate: 35000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 950 },
-  { id: '12', empCode: '670031', name: 'MRS. EI EI KHIN', department: 'Support', position: 'Support', type: 'monthly', rate: 24000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 250 },
-  { id: '13', empCode: '670032', name: 'Wai Wai Hlaing', department: 'Support', position: 'Support', type: 'monthly', rate: 24000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 250 },
-  { id: '14', empCode: '670040', name: 'น.ส.กัญญารัตน์ สุขใจ', department: 'Accounting', position: 'Accounting', type: 'monthly', rate: 29000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 520 },
-  { id: '15', empCode: '670045', name: 'นายธนวัฒน์ เจริญสุข', department: 'IT', position: 'IT', type: 'monthly', rate: 34000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 880 },
-  { id: '16', empCode: '670052', name: 'น.ส.พิมพ์ชนก วงศ์ใหญ่', department: 'Marketing', position: 'Marketing', type: 'monthly', rate: 26500, diligenceBonus: 500, ssoEnabled: true, whtAmount: 380 },
-  { id: '17', empCode: '670061', name: 'นายณัฐพงศ์ ทองคำ', department: 'Sale', position: 'Sale', type: 'monthly', rate: 28500, diligenceBonus: 500, ssoEnabled: true, whtAmount: 480 },
-  { id: '18', empCode: '670074', name: 'น.ส.อรอนงค์ ดีเลิศ', department: 'Admin', position: 'Admin', type: 'monthly', rate: 23000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 200 },
-  { id: '19', empCode: '680005', name: 'นายชัยวัฒน์ มีสุข', department: 'Support', position: 'Support', type: 'monthly', rate: 25500, diligenceBonus: 500, ssoEnabled: true, whtAmount: 320 },
-  { id: '20', empCode: '680012', name: 'น.ส.สุภาพร แสงทอง', department: 'Accounting', position: 'Accounting', type: 'monthly', rate: 27500, diligenceBonus: 500, ssoEnabled: true, whtAmount: 420 },
-  { id: '21', empCode: '680019', name: 'นายเอกชัย รักงาน', department: 'Operation', position: 'Operation', type: 'monthly', rate: 24000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 250 },
+  { id: '11111111-1111-4111-8111-111111111101', empCode: '490001', name: 'CHIH CHIEN-CHENG', department: 'CEO', position: 'CEO', type: 'monthly', rate: 50000, diligenceBonus: 0, ssoEnabled: true, whtAmount: 1792 },
+  { id: '11111111-1111-4111-8111-111111111102', empCode: '620011', name: 'Miss Chen Yi-Hui', department: 'Sale', position: 'Sale', type: 'monthly', rate: 50000, diligenceBonus: 0, ssoEnabled: true, whtAmount: 1717 },
+  { id: '11111111-1111-4111-8111-111111111103', empCode: '620013', name: 'MR.JEAN FRANCOIS LAUGIER', department: 'Implement', position: 'Implement', type: 'monthly', rate: 75000, diligenceBonus: 0, ssoEnabled: true, whtAmount: 5179.17 },
+  { id: '11111111-1111-4111-8111-111111111104', empCode: '630018', name: 'MR. LUKE JOHN MILLIGAN', department: 'Sale', position: 'Sale', type: 'monthly', rate: 70000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 2000 },
+  { id: '11111111-1111-4111-8111-111111111105', empCode: '640001', name: 'MRS. SZE SZE KATHY NG', department: 'Sale', position: 'Sale', type: 'monthly', rate: 50000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 1717 },
+  { id: '11111111-1111-4111-8111-111111111106', empCode: '650015', name: 'น.ส.บุสรา พินิจภาสกร', department: 'Admin', position: 'Admin', type: 'monthly', rate: 28000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 450 },
+  { id: '11111111-1111-4111-8111-111111111107', empCode: '660001', name: 'น.ส.มุกดา อารีย์', department: 'HR', position: 'HR', type: 'monthly', rate: 26000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 350 },
+  { id: '11111111-1111-4111-8111-111111111108', empCode: '660002', name: 'น.ส.ราตรี แซ่ดู', department: 'Admin', position: 'Admin', type: 'monthly', rate: 25000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 300 },
+  { id: '11111111-1111-4111-8111-111111111109', empCode: '660003', name: 'น.ส.ศานันท์ทินี สืบุ', department: 'Sale', position: 'Sale', type: 'monthly', rate: 27000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 400 },
+  { id: '11111111-1111-4111-8111-111111111110', empCode: '660006', name: 'Ms.Zhaoli Tan', department: 'Operation', position: 'Operation', type: 'monthly', rate: 32000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 750 },
+  { id: '11111111-1111-4111-8111-111111111111', empCode: '670001', name: 'MR.LI GAOSONG', department: 'Implement', position: 'Implement', type: 'monthly', rate: 35000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 950 },
+  { id: '11111111-1111-4111-8111-111111111112', empCode: '670031', name: 'MRS. EI EI KHIN', department: 'Support', position: 'Support', type: 'monthly', rate: 24000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 250 },
+  { id: '11111111-1111-4111-8111-111111111113', empCode: '670032', name: 'Wai Wai Hlaing', department: 'Support', position: 'Support', type: 'monthly', rate: 24000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 250 },
+  { id: '11111111-1111-4111-8111-111111111114', empCode: '670040', name: 'น.ส.กัญญารัตน์ สุขใจ', department: 'Accounting', position: 'Accounting', type: 'monthly', rate: 29000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 520 },
+  { id: '11111111-1111-4111-8111-111111111115', empCode: '670045', name: 'นายธนวัฒน์ เจริญสุข', department: 'IT', position: 'IT', type: 'monthly', rate: 34000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 880 },
+  { id: '11111111-1111-4111-8111-111111111116', empCode: '670052', name: 'น.ส.พิมพ์ชนก วงศ์ใหญ่', department: 'Marketing', position: 'Marketing', type: 'monthly', rate: 26500, diligenceBonus: 500, ssoEnabled: true, whtAmount: 380 },
+  { id: '11111111-1111-4111-8111-111111111117', empCode: '670061', name: 'นายณัฐพงศ์ ทองคำ', department: 'Sale', position: 'Sale', type: 'monthly', rate: 28500, diligenceBonus: 500, ssoEnabled: true, whtAmount: 480 },
+  { id: '11111111-1111-4111-8111-111111111118', empCode: '670074', name: 'น.ส.อรอนงค์ ดีเลิศ', department: 'Admin', position: 'Admin', type: 'monthly', rate: 23000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 200 },
+  { id: '11111111-1111-4111-8111-111111111119', empCode: '680005', name: 'นายชัยวัฒน์ มีสุข', department: 'Support', position: 'Support', type: 'monthly', rate: 25500, diligenceBonus: 500, ssoEnabled: true, whtAmount: 320 },
+  { id: '11111111-1111-4111-8111-111111111120', empCode: '680012', name: 'น.ส.สุภาพร แสงทอง', department: 'Accounting', position: 'Accounting', type: 'monthly', rate: 27500, diligenceBonus: 500, ssoEnabled: true, whtAmount: 420 },
+  { id: '11111111-1111-4111-8111-111111111121', empCode: '680019', name: 'นายเอกชัย รักงาน', department: 'Operation', position: 'Operation', type: 'monthly', rate: 24000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 250 },
 ];
 
 // ============================================================================
@@ -151,7 +151,7 @@ function parseLateMinutes(clockIn?: string): number {
   const mm = parseInt(mmStr, 10);
   if (isNaN(hh) || isNaN(mm)) return 0;
   const totalMins = hh * 60 + mm;
-  const threshold = 9 * 60 + 30; // 09:30
+  const threshold = 9 * 60 + 30;
   if (totalMins > threshold) {
     return totalMins - 9 * 60;
   }
@@ -184,7 +184,7 @@ function calculateEmployeePayroll(
 
   for (let d = 1; d <= daysInMonth; d++) {
     const dateObj = new Date(year, monthIndex, d);
-    const dayOfWeek = dateObj.getDay(); // 0 = Sun, 6 = Sat
+    const dayOfWeek = dateObj.getDay();
     const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
     const dateStr = formatDateStr(year, monthIndex, d);
     const log = logs[makeLogKey(emp.id, dateStr)];
@@ -246,7 +246,6 @@ function calculateEmployeePayroll(
 
   const basePay = emp.type === 'monthly' ? emp.rate : presentDays * emp.rate;
   const absentDeduction = emp.type === 'monthly' ? absentDays * dailyRate : 0;
-  // Rule: late after 09:30 deducts 2 hours per late day
   const lateDeduction = lateDays * 2 * hourlyRate;
   const leaveDeduction = unpaidLeaveHoursTotal * hourlyRate;
 
@@ -296,7 +295,7 @@ export default function PayFlowPage() {
   const YEAR = 2026;
 
   const [activeSection, setActiveSection] = useState<ActiveSection>('dashboard');
-  const [selectedMonth, setSelectedMonth] = useState<number>(11); // Default December 2026 (index 11)
+  const [selectedMonth, setSelectedMonth] = useState<number>(11);
 
   const {
     employees: dbEmployees,
@@ -307,31 +306,33 @@ export default function PayFlowPage() {
     upsertLog,
   } = useSupabasePayrollSync();
 
+  const [toast, setToast] = useState<string | null>(null);
+  const notify = useCallback((msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 3500);
+  }, []);
+
   const employees: Employee[] = useMemo(() => {
     if (!dbEmployees || dbEmployees.length === 0) return INITIAL_EMPLOYEES;
-    return dbEmployees.map((row) => {
-      const extra = (row as unknown as { payload?: Partial<Employee> }).payload;
-      return {
-        id: String(row.id),
-        empCode: row.employee_code ?? extra?.empCode ?? String(row.id),
-        name: row.name,
-        department: extra?.department ?? row.position ?? 'General',
-        position: row.position ?? extra?.position ?? 'Staff',
-        type: extra?.type === 'daily' ? 'daily' : 'monthly',
-        rate: Number(row.base_salary ?? extra?.rate ?? 0),
-        diligenceBonus: Number(extra?.diligenceBonus ?? 500),
-        ssoEnabled: extra?.ssoEnabled ?? true,
-        whtAmount: Number(extra?.whtAmount ?? 0),
-      };
-    });
+    return dbEmployees.map((row) => ({
+      id: String(row.id),
+      empCode: row.emp_code ?? String(row.id),
+      name: row.full_name,
+      department: row.department ?? 'General',
+      position: row.position ?? 'Staff',
+      type: 'monthly',
+      rate: Number(row.base_rate ?? 0),
+      diligenceBonus: 500,
+      ssoEnabled: true,
+      whtAmount: 0,
+    }));
   }, [dbEmployees]);
 
   const logs: AttendanceLogsMap = useMemo(() => {
     const map: AttendanceLogsMap = {};
     for (const row of dbLogs || []) {
-      const payload = (row.payload ?? {}) as Partial<DailyLog>;
       const empId = String(row.employee_id ?? '');
-      const dateStr = String(row.log_date ?? '');
+      const dateStr = String(row.work_date ?? '');
       if (!empId || !dateStr) continue;
       const validStatus: AttendanceStatus =
         row.status === 'present' ||
@@ -346,72 +347,70 @@ export default function PayFlowPage() {
           : 'present';
       map[makeLogKey(empId, dateStr)] = {
         status: validStatus,
-        clockIn: payload.clockIn,
-        clockOut: payload.clockOut,
-        lateMinutes: payload.lateMinutes,
-        leaveHours: payload.leaveHours,
-        note: row.note ?? payload.note,
+        note: row.note ?? undefined,
       };
     }
     return map;
   }, [dbLogs]);
 
-  const persistEmployee = useCallback(
+const persistEmployee = useCallback(
     async (emp: Employee) => {
       const error = await upsertEmployee({
         id: emp.id,
-        employee_code: emp.empCode,
-        name: emp.name,
+        emp_code: emp.empCode,
+        full_name: emp.name,
+        department: emp.department || emp.position,
         position: emp.position || emp.department,
-        base_salary: emp.rate,
-        payload: {
-          department: emp.department,
-          type: emp.type,
-          diligenceBonus: emp.diligenceBonus,
-          ssoEnabled: emp.ssoEnabled,
-          whtAmount: emp.whtAmount,
-        },
-      } as Parameters<typeof upsertEmployee>[0]);
+        emp_type: emp.type,
+        base_rate: emp.rate,
+        diligence_allowance: emp.diligenceBonus,
+        has_sso: emp.ssoEnabled,
+        tax_withholding: emp.whtAmount,
+      });
       if (error) {
         console.error('Failed to save employee:', error);
+        notify(`บันทึกพนักงานไม่สำเร็จ: ${error.message}`);
+        return false;
       }
+      return true;
     },
-    [upsertEmployee]
+    [upsertEmployee, notify]
   );
 
   const persistLog = useCallback(
     async (empId: string, dateStr: string, val: DailyLog | null) => {
       const supabase = getSupabaseClient();
       if (!val) {
-        await supabase
+        const { error } = await supabase
           .from('attendance_logs')
           .delete()
           .eq('employee_id', empId)
-          .eq('log_date', dateStr);
+          .eq('work_date', dateStr);
+        if (error) {
+          notify(`ลบข้อมูลตอกบัตรไม่สำเร็จ: ${error.message}`);
+          return;
+        }
         await fetchAll();
         return;
       }
       const error = await upsertLog({
         employee_id: empId,
-        log_date: dateStr,
+        work_date: dateStr,
+        clock_in: val.clockIn ?? null,
+        clock_out: val.clockOut ?? null,
         status: val.status,
+        late_minutes: val.lateMinutes ?? null,
+        leave_units: val.leaveHours ?? null,
         note: val.note ?? null,
-        payload: {
-          clockIn: val.clockIn,
-          clockOut: val.clockOut,
-          lateMinutes: val.lateMinutes,
-          leaveHours: val.leaveHours,
-          note: val.note,
-        },
       });
       if (error) {
         console.error('Failed to save attendance log:', error);
+        notify(`บันทึกตอกบัตรไม่สำเร็จ: ${error.message}`);
       }
     },
-    [upsertLog, fetchAll]
+    [upsertLog, fetchAll, notify]
   );
 
-  // Filters
   const [empSearch, setEmpSearch] = useState<string>('');
   const [empFilterType, setEmpFilterType] = useState<'all' | 'monthly' | 'daily'>('all');
 
@@ -419,7 +418,6 @@ export default function PayFlowPage() {
   const [logStatusFilter, setLogStatusFilter] = useState<'all' | 'normal' | 'late' | 'absent' | 'leave'>('all');
   const [missingDayPolicy, setMissingDayPolicy] = useState<'keep' | 'present'>('keep');
 
-  // Personal Calendar State
   const [calendarEmpId, setCalendarEmpId] = useState<string>(INITIAL_EMPLOYEES[0].id);
   const [editingCalendarDay, setEditingCalendarDay] = useState<number | null>(null);
 
@@ -429,10 +427,9 @@ export default function PayFlowPage() {
     }
   }, [employees, calendarEmpId]);
 
-  // Modals & Toast
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
+  const [editingEmp, setEditingEmp] = useState<Employee | null>(null);
   const [payslipRow, setPayslipRow] = useState<EmployeePayrollRow | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
 
   const [newEmp, setNewEmp] = useState<Omit<Employee, 'id'>>({
     empCode: '680025',
@@ -449,17 +446,10 @@ export default function PayFlowPage() {
   const empImportRef = useRef<HTMLInputElement | null>(null);
   const logImportRef = useRef<HTMLInputElement | null>(null);
 
-  const notify = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 3000);
-  };
-
-  // Payroll rows for selected month
   const payrollRows = useMemo(() => {
     return employees.map((emp) => calculateEmployeePayroll(emp, YEAR, selectedMonth, logs));
   }, [employees, selectedMonth, logs]);
 
-  // Dashboard totals for selected month
   const dashTotals = useMemo(() => {
     return payrollRows.reduce(
       (acc, r) => ({
@@ -487,7 +477,6 @@ export default function PayFlowPage() {
     );
   }, [payrollRows]);
 
-  // Filtered payroll rows for Tab 2
   const filteredPayrollRows = useMemo(() => {
     return payrollRows.filter((row) => {
       if (empFilterType !== 'all' && row.employee.type !== empFilterType) return false;
@@ -501,7 +490,6 @@ export default function PayFlowPage() {
     });
   }, [payrollRows, empSearch, empFilterType]);
 
-  // Daily time log rows for Tab 3 (showing selected month days)
   const dailyTimeLogRows = useMemo(() => {
     const daysCount = getDaysInMonth(YEAR, selectedMonth);
     const list: {
@@ -592,7 +580,6 @@ export default function PayFlowPage() {
     return list;
   }, [employees, selectedMonth, logs, logSearch, logStatusFilter]);
 
-  // Annual summary across 12 months of 2026 for Tab 5
   const annualTableData = useMemo(() => {
     const monthsData = THAI_MONTHS.map((monthName, mIdx) => {
       const rows = employees.map((emp) => calculateEmployeePayroll(emp, YEAR, mIdx, logs));
@@ -632,7 +619,6 @@ export default function PayFlowPage() {
     return { monthsData, total, perEmployeeYearly };
   }, [employees, logs]);
 
-  // Handlers
   const handleInlineFieldUpdate = async (
     empId: string,
     field: 'rate' | 'diligenceBonus' | 'whtAmount' | 'type',
@@ -648,9 +634,10 @@ export default function PayFlowPage() {
     if (!newEmp.name.trim()) return;
     const created: Employee = {
       ...newEmp,
-      id: `emp-${Date.now()}`,
+      id: crypto.randomUUID(),
     };
-    await persistEmployee(created);
+    const ok = await persistEmployee(created);
+    if (!ok) return;
     setShowAddModal(false);
     setNewEmp({
       empCode: `6800${Math.floor(26 + Math.random() * 70)}`,
@@ -669,7 +656,11 @@ export default function PayFlowPage() {
   const handleDeleteEmp = async (empId: string) => {
     if (employees.length <= 1) return;
     const supabase = getSupabaseClient();
-    await supabase.from('employees').delete().eq('id', empId);
+    const { error } = await supabase.from('employees').delete().eq('id', empId);
+    if (error) {
+      notify(`ลบพนักงานไม่สำเร็จ: ${error.message}`);
+      return;
+    }
     await fetchAll();
     if (calendarEmpId === empId) {
       const next = employees.find((e) => e.id !== empId);
@@ -760,7 +751,7 @@ export default function PayFlowPage() {
         const [empCode, name, dept, pos, typeRaw, rateRaw, bonusRaw, whtRaw] = cols;
         if (!name) continue;
         const item: Employee = {
-          id: `emp-csv-${Date.now()}-${i}`,
+          id: crypto.randomUUID(),
           empCode: empCode || `6801${i}`,
           name,
           department: dept || 'General',
@@ -782,7 +773,6 @@ export default function PayFlowPage() {
     e.target.value = '';
   };
 
-  // Donut Chart SVG math
   const donutSegments = useMemo(() => {
     const total = Math.max(1, dashTotals.grossPay);
     const netPct = (dashTotals.netPay / total) * 100;
@@ -833,7 +823,6 @@ export default function PayFlowPage() {
 
   return (
     <div className="min-h-screen bg-[#f4f6f8] text-slate-800 flex">
-      {/* Print Style */}
       <style jsx global>{`
         @media print {
           body * {
@@ -852,7 +841,6 @@ export default function PayFlowPage() {
         }
       `}</style>
 
-      {/* Toast */}
       {toast && (
         <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-lg shadow-lg flex items-center gap-2 text-sm">
           <CheckCircle2 className="w-4 h-4 text-emerald-400" />
@@ -860,10 +848,8 @@ export default function PayFlowPage() {
         </div>
       )}
 
-      {/* Left Sidebar (#0a1929 dark navy) */}
       <aside className="w-56 shrink-0 bg-[#0a1929] text-slate-200 flex flex-col justify-between select-none">
         <div>
-          {/* Brand */}
           <div className="px-4 pt-5 pb-6 flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center text-slate-950 font-black text-base shadow-sm">
               ฿
@@ -878,7 +864,6 @@ export default function PayFlowPage() {
             </div>
           </div>
 
-          {/* Nav items */}
           <nav className="px-2.5 space-y-1">
             {navMenu.map((item) => {
               const isActive = activeSection === item.id;
@@ -886,10 +871,11 @@ export default function PayFlowPage() {
                 <button
                   key={item.id}
                   onClick={() => setActiveSection(item.id)}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs font-medium text-left transition ${isActive
+                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs font-medium text-left transition ${
+                    isActive
                       ? 'bg-[#133b2e] text-white border-l-2 border-emerald-400'
                       : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
-                    }`}
+                  }`}
                 >
                   <span className={isActive ? 'text-emerald-400' : 'text-slate-400'}>
                     {item.icon}
@@ -902,9 +888,7 @@ export default function PayFlowPage() {
         </div>
       </aside>
 
-      {/* Right Main Area */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Header */}
         <header className="px-6 pt-5 pb-4 flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-xl font-bold text-slate-900">
@@ -921,7 +905,6 @@ export default function PayFlowPage() {
           </div>
 
           <div className="flex items-center gap-2.5">
-            {/* Month Selector Box */}
             <div className="bg-white border border-slate-200 rounded-lg px-2 py-1.5 flex items-center gap-1 shadow-2xs">
               <button
                 onClick={() => setSelectedMonth((m) => (m === 0 ? 11 : m - 1))}
@@ -950,7 +933,6 @@ export default function PayFlowPage() {
               </button>
             </div>
 
-            {/* + เพิ่มพนักงาน Button */}
             <button
               onClick={() => setShowAddModal(true)}
               className="bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
@@ -961,14 +943,9 @@ export default function PayFlowPage() {
           </div>
         </header>
 
-        {/* Main Content Body */}
         <main className="px-6 pb-8 space-y-5 flex-1">
-          {/* ================================================================
-1. แดชบอร์ดภาพรวม
-             ================================================================ */}
           {activeSection === 'dashboard' && (
             <>
-              {/* 4 KPI Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                 <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs">
                   <div className="text-[11px] font-medium text-slate-500">
@@ -1007,9 +984,7 @@ export default function PayFlowPage() {
                 </div>
               </div>
 
-              {/* Lower 2-Column Row: Donut Chart + Budget & Stats Breakdown */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                {/* Donut Card */}
                 <div className="lg:col-span-5 bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs flex flex-col justify-between">
                   <h2 className="text-sm font-bold text-slate-800">สัดส่วนค่าใช้จ่ายเงินเดือน</h2>
                   <div className="flex items-center justify-center py-8">
@@ -1054,7 +1029,6 @@ export default function PayFlowPage() {
                   </div>
                 </div>
 
-                {/* Budget Summary Card */}
                 <div className="lg:col-span-7 bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs flex flex-col justify-between">
                   <div>
                     <h2 className="text-sm font-bold text-slate-800 mb-4">
@@ -1119,12 +1093,8 @@ export default function PayFlowPage() {
             </>
           )}
 
-          {/* ================================================================
-2. จัดการเงินเดือน & พนักงาน
-             ================================================================ */}
           {activeSection === 'employees' && (
             <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs space-y-4">
-              {/* Filter Bar */}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <div className="relative">
@@ -1165,11 +1135,10 @@ export default function PayFlowPage() {
                 </div>
 
                 <div className="text-[11px] text-slate-400">
-- เงินเดือนรายเดือนหาร 30 วัน (นับเสาร์-อาทิตย์) · เบี้ยขยัน 500 บาท เฉพาะเดือนที่ไม่มีขาด ลา หรือมาสาย
+                  - เงินเดือนรายเดือนหาร 30 วัน (นับเสาร์-อาทิตย์) · เบี้ยขยัน 500 บาท เฉพาะเดือนที่ไม่มีขาด ลา หรือมาสาย
                 </div>
               </div>
 
-              {/* Employee Payroll Table */}
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left border-collapse">
                   <thead>
@@ -1255,10 +1224,11 @@ export default function PayFlowPage() {
                                   Number(e.target.value) || 0
                                 )
                               }
-                              className={`w-16 text-center border rounded-md py-1 px-1 font-semibold focus:border-emerald-500 focus:outline-none ${row.diligenceEarned > 0
+                              className={`w-16 text-center border rounded-md py-1 px-1 font-semibold focus:border-emerald-500 focus:outline-none ${
+                                row.diligenceEarned > 0
                                   ? 'border-emerald-300 text-emerald-700 bg-emerald-50/40'
                                   : 'border-slate-200 text-slate-600'
-                                }`}
+                              }`}
                             />
                           </td>
 
@@ -1337,7 +1307,7 @@ export default function PayFlowPage() {
                                 <FileText className="w-3.5 h-3.5" />
                               </button>
                               <button
-                                onClick={() => notify(`กำลังแก้ไขข้อมูล ${emp.name}`)}
+                                onClick={() => setEditingEmp(emp)}
                                 className="p-1 hover:text-amber-600 rounded cursor-pointer"
                                 title="แก้ไข"
                               >
@@ -1361,12 +1331,8 @@ export default function PayFlowPage() {
             </div>
           )}
 
-          {/* ================================================================
-3. รายการเวลาทำงาน
-             ================================================================ */}
           {activeSection === 'timelogs' && (
             <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs space-y-3.5">
-              {/* Top Toolbar */}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <div className="relative">
@@ -1423,7 +1389,6 @@ export default function PayFlowPage() {
                 </div>
               </div>
 
-              {/* Helper Caption */}
               <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
                 <span>
                   คอลัมน์ไฟล์: <code className="text-slate-600">id</code>,{' '}
@@ -1445,7 +1410,6 @@ export default function PayFlowPage() {
                 </span>
               </div>
 
-              {/* Time Log Table */}
               <div className="overflow-x-auto max-h-[540px] overflow-y-auto border border-slate-100 rounded-lg">
                 <table className="w-full text-xs text-left border-collapse">
                   <thead className="bg-slate-50/90 sticky top-0 text-slate-500 font-semibold border-b border-slate-200">
@@ -1473,14 +1437,15 @@ export default function PayFlowPage() {
                         </td>
                         <td className="py-2.5 px-3 text-center">
                           <span
-                            className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${item.statusKind === 'normal'
+                            className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                              item.statusKind === 'normal'
                                 ? 'bg-emerald-50 text-emerald-600'
                                 : item.statusKind === 'late'
                                   ? 'bg-amber-50 text-amber-700'
                                   : item.statusKind === 'absent'
                                     ? 'bg-rose-50 text-rose-600'
                                     : 'bg-purple-50 text-purple-700'
-                              }`}
+                            }`}
                           >
                             {item.statusLabel}
                           </span>
@@ -1497,12 +1462,8 @@ export default function PayFlowPage() {
             </div>
           )}
 
-          {/* ================================================================
-4. ปฏิทินตอกบัตรรายบุคคล
-             ================================================================ */}
           {activeSection === 'calendar' && selectedCalendarPayroll && (
             <div className="space-y-4">
-              {/* Employee Selector + Legend */}
               <div className="bg-white rounded-xl border border-slate-200/90 px-5 py-3.5 shadow-2xs flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className="text-xs font-semibold text-slate-600">เลือกพนักงาน:</span>
@@ -1538,7 +1499,6 @@ export default function PayFlowPage() {
                 </div>
               </div>
 
-              {/* 6 Summary Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                 <div className="bg-white rounded-xl border border-slate-200/90 p-3.5 shadow-2xs">
                   <div className="text-[11px] text-slate-400">มาทำงาน</div>
@@ -1565,11 +1525,12 @@ export default function PayFlowPage() {
                     {selectedCalendarPayroll.personalLeaveDays +
                       selectedCalendarPayroll.sickNoCertDays +
                       selectedCalendarPayroll.paidLeaveDays >
-                      0
-                      ? `${selectedCalendarPayroll.personalLeaveDays +
-                      selectedCalendarPayroll.sickNoCertDays +
-                      selectedCalendarPayroll.paidLeaveDays
-                      } วัน`
+                    0
+                      ? `${
+                          selectedCalendarPayroll.personalLeaveDays +
+                          selectedCalendarPayroll.sickNoCertDays +
+                          selectedCalendarPayroll.paidLeaveDays
+                        } วัน`
                       : '-'}
                   </div>
                 </div>
@@ -1587,7 +1548,6 @@ export default function PayFlowPage() {
                 </div>
               </div>
 
-              {/* Calendar Grid Card */}
               <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-sm font-bold text-slate-800">
@@ -1597,11 +1557,10 @@ export default function PayFlowPage() {
                     </span>
                   </h2>
                   <span className="text-[11px] text-slate-400">
-- คลิกที่ช่องวันเพื่อกรอกเวลาเข้า-ออก หรือบันทึกขาด / ลา / มาสาย
+                    - คลิกที่ช่องวันเพื่อกรอกเวลาเข้า-ออก หรือบันทึกขาด / ลา / มาสาย
                   </span>
                 </div>
 
-                {/* Weekday Headers (อา. -> ส.) */}
                 <div className="grid grid-cols-7 gap-2.5 text-center text-[11px] font-semibold text-slate-400 pt-1">
                   <div className="text-rose-400">อา.</div>
                   <div>จ.</div>
@@ -1612,7 +1571,6 @@ export default function PayFlowPage() {
                   <div>ส.</div>
                 </div>
 
-                {/* Days Grid */}
                 <div className="grid grid-cols-7 gap-2.5">
                   {(() => {
                     const totalDays = getDaysInMonth(YEAR, selectedMonth);
@@ -1700,12 +1658,8 @@ export default function PayFlowPage() {
             </div>
           )}
 
-          {/* ================================================================
-5. ประวัติเงินเดือนรายเดือน
-             ================================================================ */}
           {activeSection === 'history' && (
             <div className="space-y-5">
-              {/* Top Table: 12 Months Summary */}
               <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
                 <div>
                   <h2 className="text-sm font-bold text-slate-800">
@@ -1771,7 +1725,6 @@ export default function PayFlowPage() {
                         </tr>
                       ))}
 
-                      {/* Total Year Row */}
                       <tr className="bg-slate-50/90 font-bold border-t-2 border-slate-200">
                         <td className="py-3 px-2 text-slate-900">รวมทั้งปี {YEAR}</td>
                         <td className="py-3 px-2 text-right text-slate-900">
@@ -1804,7 +1757,6 @@ export default function PayFlowPage() {
                 </div>
               </div>
 
-              {/* Bottom Table: Individual Net Pay Across 12 Months */}
               <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
                 <h2 className="text-sm font-bold text-slate-800">
                   เงินรับสุทธิรายบุคคล รายเดือน
@@ -1849,9 +1801,6 @@ export default function PayFlowPage() {
         </main>
       </div>
 
-      {/* ====================================================================
-          MODAL: EDIT DAY LOG ON PERSONAL CALENDAR
-         ==================================================================== */}
       {editingCalendarDay !== null && (
         <CalendarDayEditModal
           day={editingCalendarDay}
@@ -1871,9 +1820,6 @@ export default function PayFlowPage() {
         />
       )}
 
-      {/* ====================================================================
-          MODAL: ADD EMPLOYEE
-         ==================================================================== */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/45 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-xl border border-slate-200 space-y-4">
@@ -1963,9 +1909,108 @@ export default function PayFlowPage() {
         </div>
       )}
 
-      {/* ====================================================================
-          MODAL: PAYSLIP PREVIEW & PRINT
-         ==================================================================== */}
+      {editingEmp && (
+        <div className="fixed inset-0 z-50 bg-slate-950/45 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-xl border border-slate-200 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h3 className="font-bold text-sm text-slate-900">แก้ไขข้อมูลพนักงาน</h3>
+              <button
+                onClick={() => setEditingEmp(null)}
+                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!editingEmp.name.trim()) return;
+                const ok = await persistEmployee(editingEmp);
+                if (ok) {
+                  setEditingEmp(null);
+                  notify(`บันทึกการแก้ไข ${editingEmp.name} เรียบร้อยแล้ว`);
+                }
+              }}
+              className="space-y-3 text-xs"
+            >
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">รหัสพนักงาน</label>
+                  <input
+                    type="text"
+                    required
+                    value={editingEmp.empCode}
+                    onChange={(e) => setEditingEmp({ ...editingEmp, empCode: e.target.value })}
+                    className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">ประเภท</label>
+                  <select
+                    value={editingEmp.type}
+                    onChange={(e) =>
+                      setEditingEmp({ ...editingEmp, type: e.target.value as EmploymentType })
+                    }
+                    className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white"
+                  >
+                    <option value="monthly">รายเดือน</option>
+                    <option value="daily">รายวัน</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">ชื่อ-นามสกุล</label>
+                <input
+                  type="text"
+                  required
+                  value={editingEmp.name}
+                  onChange={(e) => setEditingEmp({ ...editingEmp, name: e.target.value })}
+                  className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">แผนก</label>
+                  <input
+                    type="text"
+                    value={editingEmp.department}
+                    onChange={(e) => setEditingEmp({ ...editingEmp, department: e.target.value })}
+                    className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">เงินเดือนฐาน/ค่าแรง</label>
+                  <input
+                    type="number"
+                    required
+                    value={editingEmp.rate}
+                    onChange={(e) =>
+                      setEditingEmp({ ...editingEmp, rate: Number(e.target.value) || 0 })
+                    }
+                    className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setEditingEmp(null)}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 cursor-pointer"
+                >
+                  ยกเลิก
+                </button>
+                <button
+                  type="submit"
+                  className="px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold cursor-pointer"
+                >
+                  บันทึกการแก้ไข
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {payslipRow && (
         <div className="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-xl border border-slate-200 space-y-4">
