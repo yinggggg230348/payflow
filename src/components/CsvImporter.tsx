@@ -4,6 +4,23 @@ import React, { useState } from 'react';
 import Papa from 'papaparse';
 import { supabase } from '@/lib/supabase';
 
+type EmployeeCodeRow = {
+  id: string;
+  emp_code: string | null;
+};
+
+type CsvAttendanceRow = {
+  emp_code?: string;
+  work_date?: string;
+  clock_in?: string;
+  clock_out?: string;
+  status?: string;
+  late_minutes?: string | number;
+  leave_hours?: string | number;
+  leave_days?: string | number;
+  note?: string;
+};
+
 export default function CsvImporter({ onSuccess }: { onSuccess: () => void }) {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
@@ -15,7 +32,7 @@ export default function CsvImporter({ onSuccess }: { onSuccess: () => void }) {
     setLoading(true);
     setMessage('กำลังอ่านไฟล์และนำเข้าข้อมูล...');
 
-    Papa.parse(file, {
+    Papa.parse<CsvAttendanceRow>(file, {
       header: true,
       skipEmptyLines: true,
       complete: async (results) => {
@@ -25,25 +42,30 @@ export default function CsvImporter({ onSuccess }: { onSuccess: () => void }) {
             .select('id, emp_code');
           if (empError) throw empError;
 
-          const empMap = new Map(
-            (employees || []).map((emp) => [emp.emp_code.trim(), emp.id])
-          );
+          const empRows = (employees ?? []) as EmployeeCodeRow[];
+          const empMap = new Map<string, string>();
+          for (const emp of empRows) {
+            if (emp.emp_code) {
+              empMap.set(String(emp.emp_code).trim(), String(emp.id));
+            }
+          }
 
           const recordsToUpsert = results.data
-            .map((row: any) => {
-              const empId = empMap.get(row.emp_code?.trim());
+            .map((row) => {
+              const code = row.emp_code ? String(row.emp_code).trim() : '';
+              const empId = code ? empMap.get(code) : undefined;
               if (!empId) return null;
 
               return {
                 employee_id: empId,
-                work_date: row.work_date?.trim(),
-                clock_in: row.clock_in?.trim() || null,
-                clock_out: row.clock_out?.trim() || null,
-                status: row.status?.trim() || 'PRESENT',
+                work_date: row.work_date ? String(row.work_date).trim() : null,
+                clock_in: row.clock_in ? String(row.clock_in).trim() : null,
+                clock_out: row.clock_out ? String(row.clock_out).trim() : null,
+                status: row.status ? String(row.status).trim() : 'PRESENT',
                 late_minutes: Number(row.late_minutes || 0),
                 leave_hours: Number(row.leave_hours || 0),
                 leave_days: Number(row.leave_days || 0),
-                note: row.note?.trim() || 'นำเข้าจาก CSV',
+                note: row.note ? String(row.note).trim() : 'นำเข้าจาก CSV',
               };
             })
             .filter((item): item is NonNullable<typeof item> => item !== null);
@@ -60,8 +82,9 @@ export default function CsvImporter({ onSuccess }: { onSuccess: () => void }) {
 
           setMessage(`นำเข้าข้อมูลสำเร็จจำนวน ${recordsToUpsert.length} รายการ`);
           onSuccess();
-        } catch (err: any) {
-          setMessage(`เกิดข้อผิดพลาด: ${err.message}`);
+        } catch (err: unknown) {
+          const errMsg = err instanceof Error ? err.message : String(err);
+          setMessage(`เกิดข้อผิดพลาด: ${errMsg}`);
         } finally {
           setLoading(false);
         }

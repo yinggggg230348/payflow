@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   LayoutGrid,
   Users,
@@ -21,6 +21,8 @@ import {
   CheckCircle2,
   Printer,
 } from 'lucide-react';
+import { useSupabasePayrollSync } from '@/hooks/useSupabasePayrollSync';
+import { getSupabaseClient } from '@/lib/supabase';
 
 // ============================================================================
 // TYPES & INTERFACES
@@ -86,9 +88,6 @@ type ActiveSection = 'dashboard' | 'employees' | 'timelogs' | 'calendar' | 'hist
 // ============================================================================
 // CONSTANTS & INITIAL SEED DATA (2026)
 // ============================================================================
-const STORAGE_EMP_KEY = 'payflow_2026_employees_v1';
-const STORAGE_LOG_KEY = 'payflow_2026_logs_v1';
-
 const THAI_MONTHS = [
   'มกราคม',
   'กุมภาพันธ์',
@@ -298,10 +297,119 @@ export default function PayFlowPage() {
 
   const [activeSection, setActiveSection] = useState<ActiveSection>('dashboard');
   const [selectedMonth, setSelectedMonth] = useState<number>(11); // Default December 2026 (index 11)
-  const [isLoaded, setIsLoaded] = useState<boolean>(false);
 
-  const [employees, setEmployees] = useState<Employee[]>(INITIAL_EMPLOYEES);
-  const [logs, setLogs] = useState<AttendanceLogsMap>({});
+  const {
+    employees: dbEmployees,
+    logs: dbLogs,
+    isLoaded,
+    fetchAll,
+    upsertEmployee,
+    upsertLog,
+  } = useSupabasePayrollSync();
+
+  const employees: Employee[] = useMemo(() => {
+    if (!dbEmployees || dbEmployees.length === 0) return INITIAL_EMPLOYEES;
+    return dbEmployees.map((row) => {
+      const extra = (row as unknown as { payload?: Partial<Employee> }).payload;
+      return {
+        id: String(row.id),
+        empCode: row.employee_code ?? extra?.empCode ?? String(row.id),
+        name: row.name,
+        department: extra?.department ?? row.position ?? 'General',
+        position: row.position ?? extra?.position ?? 'Staff',
+        type: extra?.type === 'daily' ? 'daily' : 'monthly',
+        rate: Number(row.base_salary ?? extra?.rate ?? 0),
+        diligenceBonus: Number(extra?.diligenceBonus ?? 500),
+        ssoEnabled: extra?.ssoEnabled ?? true,
+        whtAmount: Number(extra?.whtAmount ?? 0),
+      };
+    });
+  }, [dbEmployees]);
+
+  const logs: AttendanceLogsMap = useMemo(() => {
+    const map: AttendanceLogsMap = {};
+    for (const row of dbLogs || []) {
+      const payload = (row.payload ?? {}) as Partial<DailyLog>;
+      const empId = String(row.employee_id ?? '');
+      const dateStr = String(row.log_date ?? '');
+      if (!empId || !dateStr) continue;
+      const validStatus: AttendanceStatus =
+        row.status === 'present' ||
+        row.status === 'late' ||
+        row.status === 'absent' ||
+        row.status === 'personal' ||
+        row.status === 'sick_nocert' ||
+        row.status === 'sick_cert' ||
+        row.status === 'vacation' ||
+        row.status === 'holiday'
+          ? row.status
+          : 'present';
+      map[makeLogKey(empId, dateStr)] = {
+        status: validStatus,
+        clockIn: payload.clockIn,
+        clockOut: payload.clockOut,
+        lateMinutes: payload.lateMinutes,
+        leaveHours: payload.leaveHours,
+        note: row.note ?? payload.note,
+      };
+    }
+    return map;
+  }, [dbLogs]);
+
+  const persistEmployee = useCallback(
+    async (emp: Employee) => {
+      const error = await upsertEmployee({
+        id: emp.id,
+        employee_code: emp.empCode,
+        name: emp.name,
+        position: emp.position || emp.department,
+        base_salary: emp.rate,
+        payload: {
+          department: emp.department,
+          type: emp.type,
+          diligenceBonus: emp.diligenceBonus,
+          ssoEnabled: emp.ssoEnabled,
+          whtAmount: emp.whtAmount,
+        },
+      } as Parameters<typeof upsertEmployee>[0]);
+      if (error) {
+        console.error('Failed to save employee:', error);
+      }
+    },
+    [upsertEmployee]
+  );
+
+  const persistLog = useCallback(
+    async (empId: string, dateStr: string, val: DailyLog | null) => {
+      const supabase = getSupabaseClient();
+      if (!val) {
+        await supabase
+          .from('attendance_logs')
+          .delete()
+          .eq('employee_id', empId)
+          .eq('log_date', dateStr);
+        await fetchAll();
+        return;
+      }
+      const error = await upsertLog({
+        employee_id: empId,
+        log_date: dateStr,
+        status: val.status,
+        note: val.note ?? null,
+        payload: {
+          clockIn: val.clockIn,
+          clockOut: val.clockOut,
+          lateMinutes: val.lateMinutes,
+          leaveHours: val.leaveHours,
+          note: val.note,
+        },
+      });
+      if (error) {
+        console.error('Failed to save attendance log:', error);
+      }
+    },
+    [upsertLog, fetchAll]
+  );
 
   // Filters
   const [empSearch, setEmpSearch] = useState<string>('');
@@ -314,6 +422,12 @@ export default function PayFlowPage() {
   // Personal Calendar State
   const [calendarEmpId, setCalendarEmpId] = useState<string>(INITIAL_EMPLOYEES[0].id);
   const [editingCalendarDay, setEditingCalendarDay] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (employees.length > 0 && !employees.some((e) => e.id === calendarEmpId)) {
+      setCalendarEmpId(employees[0].id);
+    }
+  }, [employees, calendarEmpId]);
 
   // Modals & Toast
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
@@ -339,38 +453,6 @@ export default function PayFlowPage() {
     setToast(msg);
     setTimeout(() => setToast(null), 3000);
   };
-
-  // Load persisted data
-  useEffect(() => {
-    try {
-      const savedEmps = localStorage.getItem(STORAGE_EMP_KEY);
-      const savedLogs = localStorage.getItem(STORAGE_LOG_KEY);
-      if (savedEmps) {
-        const parsed = JSON.parse(savedEmps);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setEmployees(parsed);
-          setCalendarEmpId(parsed[0].id);
-        }
-      }
-      if (savedLogs) {
-        setLogs(JSON.parse(savedLogs));
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setIsLoaded(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!isLoaded) return;
-    localStorage.setItem(STORAGE_EMP_KEY, JSON.stringify(employees));
-  }, [employees, isLoaded]);
-
-  useEffect(() => {
-    if (!isLoaded) return;
-    localStorage.setItem(STORAGE_LOG_KEY, JSON.stringify(logs));
-  }, [logs, isLoaded]);
 
   // Payroll rows for selected month
   const payrollRows = useMemo(() => {
@@ -469,10 +551,10 @@ export default function PayFlowPage() {
               log.status === 'personal'
                 ? 'ลากิจ'
                 : log.status === 'sick_nocert'
-                ? 'ลาป่วย (ไม่มีใบรับรอง)'
-                : log.status === 'sick_cert'
-                ? 'ลาป่วย'
-                : 'ลาพักร้อน';
+                  ? 'ลาป่วย (ไม่มีใบรับรอง)'
+                  : log.status === 'sick_cert'
+                    ? 'ลาป่วย'
+                    : 'ลาพักร้อน';
             statusKind = 'leave';
           } else if (log.status === 'holiday') {
             statusLabel = 'วันหยุด';
@@ -551,24 +633,24 @@ export default function PayFlowPage() {
   }, [employees, logs]);
 
   // Handlers
-  const handleInlineFieldUpdate = (
+  const handleInlineFieldUpdate = async (
     empId: string,
     field: 'rate' | 'diligenceBonus' | 'whtAmount' | 'type',
     value: number | EmploymentType
   ) => {
-    setEmployees((prev) =>
-      prev.map((e) => (e.id === empId ? { ...e, [field]: value } : e))
-    );
+    const target = employees.find((e) => e.id === empId);
+    if (!target) return;
+    await persistEmployee({ ...target, [field]: value });
   };
 
-  const handleAddEmployeeSubmit = (e: React.FormEvent) => {
+  const handleAddEmployeeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newEmp.name.trim()) return;
     const created: Employee = {
       ...newEmp,
       id: `emp-${Date.now()}`,
     };
-    setEmployees((prev) => [...prev, created]);
+    await persistEmployee(created);
     setShowAddModal(false);
     setNewEmp({
       empCode: `6800${Math.floor(26 + Math.random() * 70)}`,
@@ -584,9 +666,11 @@ export default function PayFlowPage() {
     notify(`เพิ่มพนักงาน ${created.name} เรียบร้อยแล้ว`);
   };
 
-  const handleDeleteEmp = (empId: string) => {
+  const handleDeleteEmp = async (empId: string) => {
     if (employees.length <= 1) return;
-    setEmployees((prev) => prev.filter((e) => e.id !== empId));
+    const supabase = getSupabaseClient();
+    await supabase.from('employees').delete().eq('id', empId);
+    await fetchAll();
     if (calendarEmpId === empId) {
       const next = employees.find((e) => e.id !== empId);
       if (next) setCalendarEmpId(next.id);
@@ -613,7 +697,7 @@ export default function PayFlowPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = (ev) => {
+    reader.onload = async (ev) => {
       const text = String(ev.target?.result || '');
       const rows = text.split(/\r?\n/).filter((r) => r.trim().length > 0);
       if (rows.length < 2) return;
@@ -621,46 +705,41 @@ export default function PayFlowPage() {
       const targetPrefix = `${YEAR}-${String(selectedMonth + 1).padStart(2, '0')}-`;
       let count = 0;
 
-      setLogs((prev) => {
-        const next = { ...prev };
-        for (let i = 1; i < rows.length; i++) {
-          const cols = rows[i].split(',').map((c) => c.replace(/^"|"$/g, '').trim());
-          const [idCode, rawDate, clockIn, clockOut, statusRaw, note] = cols;
-          const empId = codeMap.get(idCode);
-          if (!empId || !rawDate) continue;
+      for (let i = 1; i < rows.length; i++) {
+        const cols = rows[i].split(',').map((c) => c.replace(/^"|"$/g, '').trim());
+        const [idCode, rawDate, clockIn, clockOut, statusRaw, note] = cols;
+        const empId = codeMap.get(idCode);
+        if (!empId || !rawDate) continue;
 
-          // Normalize date (supports YYYY-MM-DD or DD/MM/YYYY)
-          let normDate = rawDate;
-          if (/^\d{2}\/\d{2}\/\d{4}$/.test(rawDate)) {
-            const [dd, mm, yyyy] = rawDate.split('/');
-            normDate = `${yyyy}-${mm}-${dd}`;
-          }
-          if (!normDate.startsWith(targetPrefix)) continue;
+        let normDate = rawDate;
+        if (/^\d{2}\/\d{2}\/\d{4}$/.test(rawDate)) {
+          const [dd, mm, yyyy] = rawDate.split('/');
+          normDate = `${yyyy}-${mm}-${dd}`;
+        }
+        if (!normDate.startsWith(targetPrefix)) continue;
 
-          const lateMins = parseLateMinutes(clockIn);
-          const status: AttendanceStatus =
-            statusRaw === 'absent' ||
-            statusRaw === 'personal' ||
-            statusRaw === 'sick_nocert' ||
-            statusRaw === 'sick_cert' ||
-            statusRaw === 'vacation' ||
-            statusRaw === 'holiday'
-              ? statusRaw
-              : lateMins > 0 || statusRaw === 'late'
+        const lateMins = parseLateMinutes(clockIn);
+        const status: AttendanceStatus =
+          statusRaw === 'absent' ||
+          statusRaw === 'personal' ||
+          statusRaw === 'sick_nocert' ||
+          statusRaw === 'sick_cert' ||
+          statusRaw === 'vacation' ||
+          statusRaw === 'holiday'
+            ? statusRaw
+            : lateMins > 0 || statusRaw === 'late'
               ? 'late'
               : 'present';
 
-          next[makeLogKey(empId, normDate)] = {
-            status,
-            clockIn: clockIn || undefined,
-            clockOut: clockOut || undefined,
-            lateMinutes: lateMins > 0 ? lateMins : undefined,
-            note: note || undefined,
-          };
-          count++;
-        }
-        return next;
-      });
+        await persistLog(empId, normDate, {
+          status,
+          clockIn: clockIn || undefined,
+          clockOut: clockOut || undefined,
+          lateMinutes: lateMins > 0 ? lateMins : undefined,
+          note: note || undefined,
+        });
+        count++;
+      }
       notify(`นำเข้าเวลาตอกบัตร ${THAI_MONTHS[selectedMonth]} สำเร็จ ${count} รายการ`);
     };
     reader.readAsText(file, 'UTF-8');
@@ -671,16 +750,16 @@ export default function PayFlowPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = (ev) => {
+    reader.onload = async (ev) => {
       const text = String(ev.target?.result || '');
       const rows = text.split(/\r?\n/).filter((r) => r.trim().length > 0);
       if (rows.length < 2) return;
-      const imported: Employee[] = [];
+      let count = 0;
       for (let i = 1; i < rows.length; i++) {
         const cols = rows[i].split(',').map((c) => c.replace(/^"|"$/g, '').trim());
         const [empCode, name, dept, pos, typeRaw, rateRaw, bonusRaw, whtRaw] = cols;
         if (!name) continue;
-        imported.push({
+        const item: Employee = {
           id: `emp-csv-${Date.now()}-${i}`,
           empCode: empCode || `6801${i}`,
           name,
@@ -691,12 +770,12 @@ export default function PayFlowPage() {
           diligenceBonus: bonusRaw !== undefined && bonusRaw !== '' ? Number(bonusRaw) : 500,
           ssoEnabled: true,
           whtAmount: Number(whtRaw) || 0,
-        });
+        };
+        await persistEmployee(item);
+        count++;
       }
-      if (imported.length > 0) {
-        setEmployees(imported);
-        setCalendarEmpId(imported[0].id);
-        notify(`นำเข้ารายชื่อพนักงาน ${imported.length} คนเรียบร้อยแล้ว`);
+      if (count > 0) {
+        notify(`นำเข้ารายชื่อพนักงาน ${count} คนเรียบร้อยแล้ว`);
       }
     };
     reader.readAsText(file, 'UTF-8');
@@ -807,11 +886,10 @@ export default function PayFlowPage() {
                 <button
                   key={item.id}
                   onClick={() => setActiveSection(item.id)}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs font-medium text-left transition ${
-                    isActive
+                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs font-medium text-left transition ${isActive
                       ? 'bg-[#133b2e] text-white border-l-2 border-emerald-400'
                       : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
-                  }`}
+                    }`}
                 >
                   <span className={isActive ? 'text-emerald-400' : 'text-slate-400'}>
                     {item.icon}
@@ -838,6 +916,7 @@ export default function PayFlowPage() {
                 {THAI_MONTHS[selectedMonth]} {YEAR}
               </strong>
               {sectionHeaderMeta[activeSection].subtitle.split(`${THAI_MONTHS[selectedMonth]} ${YEAR}`)[1] ?? ''}
+              {!isLoaded ? ' · กำลังซิงก์ข้อมูล...' : ''}
             </p>
           </div>
 
@@ -885,7 +964,7 @@ export default function PayFlowPage() {
         {/* Main Content Body */}
         <main className="px-6 pb-8 space-y-5 flex-1">
           {/* ================================================================
-              1. แดชบอร์ดภาพรวม
+1. แดชบอร์ดภาพรวม
              ================================================================ */}
           {activeSection === 'dashboard' && (
             <>
@@ -1041,7 +1120,7 @@ export default function PayFlowPage() {
           )}
 
           {/* ================================================================
-              2. จัดการเงินเดือน & พนักงาน
+2. จัดการเงินเดือน & พนักงาน
              ================================================================ */}
           {activeSection === 'employees' && (
             <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs space-y-4">
@@ -1086,7 +1165,7 @@ export default function PayFlowPage() {
                 </div>
 
                 <div className="text-[11px] text-slate-400">
-                  * เงินเดือนรายเดือนหาร 30 วัน (นับเสาร์-อาทิตย์) · เบี้ยขยัน 500 บาท เฉพาะเดือนที่ไม่มีขาด ลา หรือมาสาย
+- เงินเดือนรายเดือนหาร 30 วัน (นับเสาร์-อาทิตย์) · เบี้ยขยัน 500 บาท เฉพาะเดือนที่ไม่มีขาด ลา หรือมาสาย
                 </div>
               </div>
 
@@ -1176,11 +1255,10 @@ export default function PayFlowPage() {
                                   Number(e.target.value) || 0
                                 )
                               }
-                              className={`w-16 text-center border rounded-md py-1 px-1 font-semibold focus:border-emerald-500 focus:outline-none ${
-                                row.diligenceEarned > 0
+                              className={`w-16 text-center border rounded-md py-1 px-1 font-semibold focus:border-emerald-500 focus:outline-none ${row.diligenceEarned > 0
                                   ? 'border-emerald-300 text-emerald-700 bg-emerald-50/40'
                                   : 'border-slate-200 text-slate-600'
-                              }`}
+                                }`}
                             />
                           </td>
 
@@ -1284,7 +1362,7 @@ export default function PayFlowPage() {
           )}
 
           {/* ================================================================
-              3. รายการเวลาทำงาน
+3. รายการเวลาทำงาน
              ================================================================ */}
           {activeSection === 'timelogs' && (
             <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs space-y-3.5">
@@ -1395,15 +1473,14 @@ export default function PayFlowPage() {
                         </td>
                         <td className="py-2.5 px-3 text-center">
                           <span
-                            className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                              item.statusKind === 'normal'
+                            className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${item.statusKind === 'normal'
                                 ? 'bg-emerald-50 text-emerald-600'
                                 : item.statusKind === 'late'
-                                ? 'bg-amber-50 text-amber-700'
-                                : item.statusKind === 'absent'
-                                ? 'bg-rose-50 text-rose-600'
-                                : 'bg-purple-50 text-purple-700'
-                            }`}
+                                  ? 'bg-amber-50 text-amber-700'
+                                  : item.statusKind === 'absent'
+                                    ? 'bg-rose-50 text-rose-600'
+                                    : 'bg-purple-50 text-purple-700'
+                              }`}
                           >
                             {item.statusLabel}
                           </span>
@@ -1421,7 +1498,7 @@ export default function PayFlowPage() {
           )}
 
           {/* ================================================================
-              4. ปฏิทินตอกบัตรรายบุคคล
+4. ปฏิทินตอกบัตรรายบุคคล
              ================================================================ */}
           {activeSection === 'calendar' && selectedCalendarPayroll && (
             <div className="space-y-4">
@@ -1488,12 +1565,11 @@ export default function PayFlowPage() {
                     {selectedCalendarPayroll.personalLeaveDays +
                       selectedCalendarPayroll.sickNoCertDays +
                       selectedCalendarPayroll.paidLeaveDays >
-                    0
-                      ? `${
-                          selectedCalendarPayroll.personalLeaveDays +
-                          selectedCalendarPayroll.sickNoCertDays +
-                          selectedCalendarPayroll.paidLeaveDays
-                        } วัน`
+                      0
+                      ? `${selectedCalendarPayroll.personalLeaveDays +
+                      selectedCalendarPayroll.sickNoCertDays +
+                      selectedCalendarPayroll.paidLeaveDays
+                      } วัน`
                       : '-'}
                   </div>
                 </div>
@@ -1521,7 +1597,7 @@ export default function PayFlowPage() {
                     </span>
                   </h2>
                   <span className="text-[11px] text-slate-400">
-                    * คลิกที่ช่องวันเพื่อกรอกเวลาเข้า-ออก หรือบันทึกขาด / ลา / มาสาย
+- คลิกที่ช่องวันเพื่อกรอกเวลาเข้า-ออก หรือบันทึกขาด / ลา / มาสาย
                   </span>
                 </div>
 
@@ -1625,7 +1701,7 @@ export default function PayFlowPage() {
           )}
 
           {/* ================================================================
-              5. ประวัติเงินเดือนรายเดือน
+5. ประวัติเงินเดือนรายเดือน
              ================================================================ */}
           {activeSection === 'history' && (
             <div className="space-y-5">
@@ -1786,17 +1862,9 @@ export default function PayFlowPage() {
             logs[makeLogKey(calendarEmpId, formatDateStr(YEAR, selectedMonth, editingCalendarDay))]
           }
           onClose={() => setEditingCalendarDay(null)}
-          onSave={(newData) => {
-            const key = makeLogKey(
-              calendarEmpId,
-              formatDateStr(YEAR, selectedMonth, editingCalendarDay)
-            );
-            setLogs((prev) => {
-              const next = { ...prev };
-              if (!newData) delete next[key];
-              else next[key] = newData;
-              return next;
-            });
+          onSave={async (newData) => {
+            const dateStr = formatDateStr(YEAR, selectedMonth, editingCalendarDay);
+            await persistLog(calendarEmpId, dateStr, newData);
             setEditingCalendarDay(null);
             notify(`บันทึกข้อมูลวันที่ ${editingCalendarDay} ${THAI_MONTHS[selectedMonth]} แล้ว`);
           }}
@@ -1933,8 +2001,8 @@ export default function PayFlowPage() {
                     -฿
                     {formatTHB(
                       payslipRow.absentDeduction +
-                        payslipRow.lateDeduction +
-                        payslipRow.leaveDeduction
+                      payslipRow.lateDeduction +
+                      payslipRow.leaveDeduction
                     )}
                   </span>
                 </div>
