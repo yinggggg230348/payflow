@@ -2323,58 +2323,86 @@ function CalendarDayEditModal({
   onClose: () => void;
   onSave: (val: DailyLog | null) => void;
 }) {
-  const [status, setStatus] = useState<AttendanceStatus>(existing?.status ?? 'present');
+  type LeaveSubType = 'personal' | 'sick_nocert' | 'sick_cert' | 'vacation';
+  type MainStatus = 'present' | 'late' | 'absent' | 'leave' | 'holiday';
+
+  const initialIsLeave =
+    existing?.status === 'personal' ||
+    existing?.status === 'sick_nocert' ||
+    existing?.status === 'sick_cert' ||
+    existing?.status === 'vacation';
+
+  const [mainStatus, setMainStatus] = useState<MainStatus>(
+    initialIsLeave ? 'leave' : ((existing?.status as MainStatus) ?? 'present')
+  );
+  const [leaveType, setLeaveType] = useState<LeaveSubType>(
+    initialIsLeave ? (existing?.status as LeaveSubType) : 'personal'
+  );
   const [clockIn, setClockIn] = useState<string>(existing?.clockIn ?? '09:00');
   const [clockOut, setClockOut] = useState<string>(existing?.clockOut ?? '18:00');
+  const [leaveHours, setLeaveHours] = useState<string>(
+    existing?.leaveHours !== undefined ? String(existing.leaveHours) : '8'
+  );
   const [note, setNote] = useState<string>(existing?.note ?? '');
 
+  const isLeaveStatus = mainStatus === 'leave';
+  const isUnpaidLeave = isLeaveStatus && (leaveType === 'personal' || leaveType === 'sick_nocert');
+  const safeLeaveHrs = Math.min(8, Math.max(0.25, Number(leaveHours) || 0.25));
+  const workedHrsPreview = Math.max(0, +(8 - safeLeaveHrs).toFixed(2));
+
+  const dailyRatePreview = employee.type === 'monthly' ? employee.rate / 30 : employee.rate;
+  const hourlyRatePreview = dailyRatePreview / 8;
+  const leaveDeductPreview = isUnpaidLeave ? safeLeaveHrs * hourlyRatePreview : 0;
+
+  const leaveOptions: { value: LeaveSubType; label: string; badge: string }[] = [
+    { value: 'personal', label: 'ลากิจ (หักตามชั่วโมง)', badge: 'ลากิจ' },
+    { value: 'sick_nocert', label: 'ลาป่วย ไม่มีใบรับรอง (หักตามชั่วโมง)', badge: 'ลาป่วย (ไม่มีใบ)' },
+    { value: 'sick_cert', label: 'ลาป่วย มีใบรับรองแพทย์ (ไม่หัก)', badge: 'ลาป่วย' },
+    { value: 'vacation', label: 'ลาพักร้อน (ไม่หัก)', badge: 'ลาพักร้อน' },
+  ];
+
+  const hourStepOptions = Array.from({ length: 32 }, (_, idx) => +((idx + 1) * 0.25).toFixed(2));
+
   const theme =
-    status === 'late'
+    mainStatus === 'late'
       ? {
-        bar: 'from-amber-400 to-orange-500',
-        badge: 'bg-amber-100 text-amber-800 border-amber-200',
-        label: 'มาสาย',
-        ring: 'focus:ring-amber-500/20 focus:border-amber-500',
-        btn: 'bg-amber-500 hover:bg-amber-600 text-white',
-      }
-      : status === 'absent'
-        ? {
-          bar: 'from-rose-500 to-red-600',
-          badge: 'bg-rose-100 text-rose-700 border-rose-200',
-          label: 'ขาดงาน',
-          ring: 'focus:ring-rose-500/20 focus:border-rose-500',
-          btn: 'bg-rose-600 hover:bg-rose-700 text-white',
+          bar: 'from-amber-400 to-orange-500',
+          badge: 'bg-amber-100 text-amber-800 border-amber-200',
+          label: 'มาสาย',
+          ring: 'focus:ring-amber-500/20 focus:border-amber-500',
+          btn: 'bg-amber-500 hover:bg-amber-600 text-white',
         }
-        : status === 'holiday'
-          ? {
-            bar: 'from-slate-400 to-slate-500',
-            badge: 'bg-slate-200 text-slate-700 border-slate-300',
-            label: 'วันหยุด',
-            ring: 'focus:ring-slate-400/20 focus:border-slate-400',
-            btn: 'bg-slate-700 hover:bg-slate-800 text-white',
+      : mainStatus === 'absent'
+        ? {
+            bar: 'from-rose-500 to-red-600',
+            badge: 'bg-rose-100 text-rose-700 border-rose-200',
+            label: 'ขาดงาน',
+            ring: 'focus:ring-rose-500/20 focus:border-rose-500',
+            btn: 'bg-rose-600 hover:bg-rose-700 text-white',
           }
-          : status === 'present'
-            ? {
-              bar: 'from-emerald-500 to-teal-500',
-              badge: 'bg-emerald-100 text-emerald-700 border-emerald-200',
-              label: 'ปกติ',
-              ring: 'focus:ring-emerald-500/20 focus:border-emerald-500',
-              btn: 'bg-emerald-600 hover:bg-emerald-700 text-white',
+        : mainStatus === 'holiday'
+          ? {
+              bar: 'from-slate-400 to-slate-500',
+              badge: 'bg-slate-200 text-slate-700 border-slate-300',
+              label: 'วันหยุด',
+              ring: 'focus:ring-slate-400/20 focus:border-slate-400',
+              btn: 'bg-slate-700 hover:bg-slate-800 text-white',
             }
+          : mainStatus === 'present'
+            ? {
+                bar: 'from-emerald-500 to-teal-500',
+                badge: 'bg-emerald-100 text-emerald-700 border-emerald-200',
+                label: 'ปกติ',
+                ring: 'focus:ring-emerald-500/20 focus:border-emerald-500',
+                btn: 'bg-emerald-600 hover:bg-emerald-700 text-white',
+              }
             : {
-              bar: 'from-purple-500 to-violet-600',
-              badge: 'bg-purple-100 text-purple-700 border-purple-200',
-              label:
-                status === 'personal'
-                  ? 'ลากิจ'
-                  : status === 'sick_nocert'
-                    ? 'ลาป่วย (ไม่มีใบ)'
-                    : status === 'sick_cert'
-                      ? 'ลาป่วย'
-                      : 'ลาพักร้อน',
-              ring: 'focus:ring-purple-500/20 focus:border-purple-500',
-              btn: 'bg-purple-600 hover:bg-purple-700 text-white',
-            };
+                bar: 'from-purple-500 to-violet-600',
+                badge: 'bg-purple-100 text-purple-700 border-purple-200',
+                label: `${leaveOptions.find((o) => o.value === leaveType)?.badge ?? 'ลา'} (${safeLeaveHrs} ชม.)`,
+                ring: 'focus:ring-purple-500/20 focus:border-purple-500',
+                btn: 'bg-purple-600 hover:bg-purple-700 text-white',
+              };
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[1px] flex items-center justify-center p-4">
@@ -2409,15 +2437,24 @@ function CalendarDayEditModal({
             onSubmit={(e) => {
               e.preventDefault();
               const parsedLate =
-                status === 'absent' || status === 'holiday' ? 0 : parseLateMinutes(clockIn);
-              const autoStatus: AttendanceStatus =
-                status === 'present' && parsedLate > 0 ? 'late' : status;
+                mainStatus === 'absent' || mainStatus === 'holiday' || isLeaveStatus
+                  ? 0
+                  : parseLateMinutes(clockIn);
+
+              const finalStatus: AttendanceStatus = isLeaveStatus
+                ? leaveType
+                : mainStatus === 'present' && parsedLate > 0
+                  ? 'late'
+                  : mainStatus;
 
               onSave({
-                status: autoStatus,
-                clockIn: autoStatus === 'absent' || autoStatus === 'holiday' ? undefined : clockIn,
-                clockOut: autoStatus === 'absent' || autoStatus === 'holiday' ? undefined : clockOut,
+                status: finalStatus,
+                clockIn:
+                  finalStatus === 'absent' || finalStatus === 'holiday' ? undefined : clockIn,
+                clockOut:
+                  finalStatus === 'absent' || finalStatus === 'holiday' ? undefined : clockOut,
                 lateMinutes: parsedLate,
+                leaveHours: isLeaveStatus ? safeLeaveHrs : undefined,
                 note: note.trim() || undefined,
               });
             }}
@@ -2426,22 +2463,78 @@ function CalendarDayEditModal({
             <div>
               <label className="block font-semibold text-slate-700 mb-1.5">สถานะการทำงาน</label>
               <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value as AttendanceStatus)}
+                value={mainStatus}
+                onChange={(e) => setMainStatus(e.target.value as MainStatus)}
                 className={`w-full border border-slate-200 bg-slate-50/60 focus:bg-white rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 transition ${theme.ring}`}
               >
                 <option value="present">ปกติ (เข้างานตรงเวลา)</option>
                 <option value="late">มาสาย</option>
+                <option value="leave">ลา</option>
                 <option value="absent">ขาดงาน</option>
-                <option value="personal">ลากิจ</option>
-                <option value="sick_nocert">ลาป่วย (ไม่มีใบรับรองแพทย์)</option>
-                <option value="sick_cert">ลาป่วย (มีใบรับรองแพทย์)</option>
-                <option value="vacation">ลาพักร้อน</option>
                 <option value="holiday">วันหยุด</option>
               </select>
             </div>
 
-            {status !== 'absent' && status !== 'holiday' && (
+            {isLeaveStatus && (
+              <div className="bg-purple-50/80 border border-purple-200 rounded-xl p-3.5 space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block font-semibold text-purple-950 mb-1">
+                      ประเภทการลา
+                    </label>
+                    <select
+                      value={leaveType}
+                      onChange={(e) => setLeaveType(e.target.value as LeaveSubType)}
+                      className="w-full border border-purple-300 bg-white rounded-lg px-2.5 py-1.5 text-xs font-semibold text-purple-950 focus:outline-none focus:border-purple-500"
+                    >
+                      {leaveOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-purple-950 mb-1">
+                      ชั่วโมงที่ลา
+                    </label>
+                    <select
+                      value={String(safeLeaveHrs)}
+                      onChange={(e) => setLeaveHours(e.target.value)}
+                      className="w-full border border-purple-300 bg-white rounded-lg px-2.5 py-1.5 text-xs font-bold text-purple-950 focus:outline-none focus:border-purple-500"
+                    >
+                      {hourStepOptions.map((hrs) => (
+                        <option key={hrs} value={String(hrs)}>
+                          {hrs === 8
+                            ? '8 ชม. (เต็มวัน)'
+                            : hrs === 4
+                              ? '4 ชม. (ครึ่งวัน)'
+                              : `${hrs} ชม. (${hrs * 60} นาที)`}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="text-[11px] pt-2 border-t border-purple-200/70 flex items-center justify-between">
+                  <span className="text-purple-900">
+                    เวลาทำงานที่เหลือ: <strong>{workedHrsPreview} ชม.</strong>
+                  </span>
+                  <span
+                    className={`font-bold ${
+                      leaveDeductPreview > 0 ? 'text-rose-600' : 'text-emerald-700'
+                    }`}
+                  >
+                    {leaveDeductPreview > 0
+                      ? `หัก -฿${formatTHB(leaveDeductPreview)}`
+                      : 'ไม่หักเงิน (฿0)'}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {mainStatus !== 'absent' && mainStatus !== 'holiday' && (
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1.5">เวลาเข้า</label>
@@ -2451,16 +2544,18 @@ function CalendarDayEditModal({
                     onChange={(e) => {
                       const val = e.target.value;
                       setClockIn(val);
-                      const mins = parseLateMinutes(val);
-                      if (mins > 0 && status === 'present') {
-                        setStatus('late');
-                      } else if (mins === 0 && status === 'late') {
-                        setStatus('present');
+                      if (!isLeaveStatus) {
+                        const mins = parseLateMinutes(val);
+                        if (mins > 0 && mainStatus === 'present') {
+                          setMainStatus('late');
+                        } else if (mins === 0 && mainStatus === 'late') {
+                          setMainStatus('present');
+                        }
                       }
                     }}
                     className={`w-full border border-slate-200 bg-slate-50/60 focus:bg-white rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 transition ${theme.ring}`}
                   />
-                  {parseLateMinutes(clockIn) > 0 && (
+                  {!isLeaveStatus && parseLateMinutes(clockIn) > 0 && (
                     <p className="text-[11px] mt-1 font-medium text-amber-600">
                       สาย {parseLateMinutes(clockIn)} นาที
                       {parseLateMinutes(clockIn) > 30
@@ -2480,6 +2575,18 @@ function CalendarDayEditModal({
                 </div>
               </div>
             )}
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1.5">หมายเหตุ</label>
+              <input
+                type="text"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="เช่น ลากิจช่วงเช้า 1.5 ชม., ป่วยไปหาหมอ..."
+                className={`w-full border border-slate-200 bg-slate-50/60 focus:bg-white rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 transition ${theme.ring}`}
+              />
+            </div>
+
             <div className="flex items-center justify-between pt-3 border-t border-slate-100">
               {existing ? (
                 <button
