@@ -131,11 +131,8 @@ function parseLateMinutes(clockIn?: string): number {
   const mm = parseInt(mmStr, 10);
   if (isNaN(hh) || isNaN(mm)) return 0;
   const totalMins = hh * 60 + mm;
-  const threshold = 9 * 60 + 30;
-  if (totalMins > threshold) {
-    return totalMins - 9 * 60;
-  }
-  return 0;
+  const startThreshold = 9 * 60; // 09:00 น.
+  return totalMins > startThreshold ? totalMins - startThreshold : 0;
 }
 
 function formatTHB(num: number): string {
@@ -155,6 +152,7 @@ function calculateEmployeePayroll(
   const daysInMonth = getDaysInMonth(year, monthIndex);
   let presentDays = 0;
   let lateDays = 0;
+  let latePenaltyDays = 0; // วันที่สายเกิน 09:30 (โดนหัก 2 ชม.)
   let lateMinutesTotal = 0;
   let absentDays = 0;
   let personalLeaveDays = 0;
@@ -177,15 +175,21 @@ function calculateEmployeePayroll(
     }
 
     switch (log.status) {
-      case 'present': {
-        const minsLate = log.lateMinutes ?? parseLateMinutes(log.clockIn);
-        if (minsLate > 0 || (log.clockIn && log.clockIn > '09:30')) {
+      case 'present':
+      case 'late': {
+        const minsLate =
+          log.clockIn
+            ? parseLateMinutes(log.clockIn)
+            : (log.lateMinutes ?? (log.status === 'late' ? 35 : 0));
+
+        if (minsLate > 0 || log.status === 'late') {
           lateDays += 1;
-          lateMinutesTotal += minsLate > 0 ? minsLate : 45;
-          presentDays += 1;
-        } else {
-          presentDays += 1;
+          lateMinutesTotal += minsLate > 0 ? minsLate : 1;
+          if (minsLate > 30) {
+            latePenaltyDays += 1; // เลย 09:30 โดนหัก 2 ชม.
+          }
         }
+        presentDays += 1;
         break;
       }
       case 'late':
@@ -226,7 +230,7 @@ function calculateEmployeePayroll(
 
   const basePay = emp.type === 'monthly' ? emp.rate : presentDays * emp.rate;
   const absentDeduction = emp.type === 'monthly' ? absentDays * dailyRate : 0;
-  const lateDeduction = lateDays * 2 * hourlyRate;
+  const lateDeduction = latePenaltyDays * 2 * hourlyRate;
   const leaveDeduction = unpaidLeaveHoursTotal * hourlyRate;
 
   const qualifiedDiligence =
@@ -2327,50 +2331,50 @@ function CalendarDayEditModal({
   const theme =
     status === 'late'
       ? {
-          bar: 'from-amber-400 to-orange-500',
-          badge: 'bg-amber-100 text-amber-800 border-amber-200',
-          label: 'มาสาย',
-          ring: 'focus:ring-amber-500/20 focus:border-amber-500',
-          btn: 'bg-amber-500 hover:bg-amber-600 text-white',
-        }
+        bar: 'from-amber-400 to-orange-500',
+        badge: 'bg-amber-100 text-amber-800 border-amber-200',
+        label: 'มาสาย',
+        ring: 'focus:ring-amber-500/20 focus:border-amber-500',
+        btn: 'bg-amber-500 hover:bg-amber-600 text-white',
+      }
       : status === 'absent'
         ? {
-            bar: 'from-rose-500 to-red-600',
-            badge: 'bg-rose-100 text-rose-700 border-rose-200',
-            label: 'ขาดงาน',
-            ring: 'focus:ring-rose-500/20 focus:border-rose-500',
-            btn: 'bg-rose-600 hover:bg-rose-700 text-white',
-          }
+          bar: 'from-rose-500 to-red-600',
+          badge: 'bg-rose-100 text-rose-700 border-rose-200',
+          label: 'ขาดงาน',
+          ring: 'focus:ring-rose-500/20 focus:border-rose-500',
+          btn: 'bg-rose-600 hover:bg-rose-700 text-white',
+        }
         : status === 'holiday'
           ? {
-              bar: 'from-slate-400 to-slate-500',
-              badge: 'bg-slate-200 text-slate-700 border-slate-300',
-              label: 'วันหยุด',
-              ring: 'focus:ring-slate-400/20 focus:border-slate-400',
-              btn: 'bg-slate-700 hover:bg-slate-800 text-white',
-            }
+            bar: 'from-slate-400 to-slate-500',
+            badge: 'bg-slate-200 text-slate-700 border-slate-300',
+            label: 'วันหยุด',
+            ring: 'focus:ring-slate-400/20 focus:border-slate-400',
+            btn: 'bg-slate-700 hover:bg-slate-800 text-white',
+          }
           : status === 'present'
             ? {
-                bar: 'from-emerald-500 to-teal-500',
-                badge: 'bg-emerald-100 text-emerald-700 border-emerald-200',
-                label: 'ปกติ',
-                ring: 'focus:ring-emerald-500/20 focus:border-emerald-500',
-                btn: 'bg-emerald-600 hover:bg-emerald-700 text-white',
-              }
+              bar: 'from-emerald-500 to-teal-500',
+              badge: 'bg-emerald-100 text-emerald-700 border-emerald-200',
+              label: 'ปกติ',
+              ring: 'focus:ring-emerald-500/20 focus:border-emerald-500',
+              btn: 'bg-emerald-600 hover:bg-emerald-700 text-white',
+            }
             : {
-                bar: 'from-purple-500 to-violet-600',
-                badge: 'bg-purple-100 text-purple-700 border-purple-200',
-                label:
-                  status === 'personal'
-                    ? 'ลากิจ'
-                    : status === 'sick_nocert'
-                      ? 'ลาป่วย (ไม่มีใบ)'
-                      : status === 'sick_cert'
-                        ? 'ลาป่วย'
-                        : 'ลาพักร้อน',
-                ring: 'focus:ring-purple-500/20 focus:border-purple-500',
-                btn: 'bg-purple-600 hover:bg-purple-700 text-white',
-              };
+              bar: 'from-purple-500 to-violet-600',
+              badge: 'bg-purple-100 text-purple-700 border-purple-200',
+              label:
+                status === 'personal'
+                  ? 'ลากิจ'
+                  : status === 'sick_nocert'
+                    ? 'ลาป่วย (ไม่มีใบ)'
+                    : status === 'sick_cert'
+                      ? 'ลาป่วย'
+                      : 'ลาพักร้อน',
+              ring: 'focus:ring-purple-500/20 focus:border-purple-500',
+              btn: 'bg-purple-600 hover:bg-purple-700 text-white',
+            };
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[1px] flex items-center justify-center p-4">
@@ -2404,14 +2408,16 @@ function CalendarDayEditModal({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              const parsedLate = parseLateMinutes(clockIn);
-              const effectiveLate =
-                status === 'late' ? (parsedLate > 0 ? parsedLate : 30) : parsedLate;
+              const parsedLate =
+                status === 'absent' || status === 'holiday' ? 0 : parseLateMinutes(clockIn);
+              const autoStatus: AttendanceStatus =
+                status === 'present' && parsedLate > 0 ? 'late' : status;
+
               onSave({
-                status,
-                clockIn: status === 'absent' || status === 'holiday' ? undefined : clockIn,
-                clockOut: status === 'absent' || status === 'holiday' ? undefined : clockOut,
-                lateMinutes: effectiveLate,
+                status: autoStatus,
+                clockIn: autoStatus === 'absent' || autoStatus === 'holiday' ? undefined : clockIn,
+                clockOut: autoStatus === 'absent' || autoStatus === 'holiday' ? undefined : clockOut,
+                lateMinutes: parsedLate,
                 note: note.trim() || undefined,
               });
             }}
@@ -2442,9 +2448,26 @@ function CalendarDayEditModal({
                   <input
                     type="time"
                     value={clockIn}
-                    onChange={(e) => setClockIn(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setClockIn(val);
+                      const mins = parseLateMinutes(val);
+                      if (mins > 0 && status === 'present') {
+                        setStatus('late');
+                      } else if (mins === 0 && status === 'late') {
+                        setStatus('present');
+                      }
+                    }}
                     className={`w-full border border-slate-200 bg-slate-50/60 focus:bg-white rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 transition ${theme.ring}`}
                   />
+                  {parseLateMinutes(clockIn) > 0 && (
+                    <p className="text-[11px] mt-1 font-medium text-amber-600">
+                      สาย {parseLateMinutes(clockIn)} นาที
+                      {parseLateMinutes(clockIn) > 30
+                        ? ' (เกิน 09:30 — หัก 2 ชม.)'
+                        : ' (ไม่เกิน 09:30 — ยังไม่หักรายชั่วโมง)'}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1.5">เวลาออก</label>
@@ -2457,18 +2480,6 @@ function CalendarDayEditModal({
                 </div>
               </div>
             )}
-
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1.5">หมายเหตุ</label>
-              <input
-                type="text"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="เช่น ลาครึ่งวันเช้า, รถติด..."
-                className={`w-full border border-slate-200 bg-slate-50/60 focus:bg-white rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 transition ${theme.ring}`}
-              />
-            </div>
-
             <div className="flex items-center justify-between pt-3 border-t border-slate-100">
               {existing ? (
                 <button
