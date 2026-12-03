@@ -313,18 +313,18 @@ export default function PayFlowPage() {
   }, []);
 
   const employees: Employee[] = useMemo(() => {
-    if (!dbEmployees || dbEmployees.length === 0) return INITIAL_EMPLOYEES;
+    if (!dbEmployees) return [];
     return dbEmployees.map((row) => ({
       id: String(row.id),
       empCode: row.emp_code ?? String(row.id),
       name: row.full_name,
-      department: row.department ?? 'General',
-      position: row.position ?? 'Staff',
-      type: 'monthly',
+      department: row.department ?? row.position ?? 'General',
+      position: row.position ?? row.department ?? 'Staff',
+      type: row.emp_type === 'daily' ? 'daily' : 'monthly',
       rate: Number(row.base_rate ?? 0),
-      diligenceBonus: 500,
-      ssoEnabled: true,
-      whtAmount: 0,
+      diligenceBonus: Number(row.diligence_allowance ?? 500),
+      ssoEnabled: row.has_sso ?? true,
+      whtAmount: Number(row.tax_withholding ?? 0),
     }));
   }, [dbEmployees]);
 
@@ -336,13 +336,13 @@ export default function PayFlowPage() {
       if (!empId || !dateStr) continue;
       const validStatus: AttendanceStatus =
         row.status === 'present' ||
-        row.status === 'late' ||
-        row.status === 'absent' ||
-        row.status === 'personal' ||
-        row.status === 'sick_nocert' ||
-        row.status === 'sick_cert' ||
-        row.status === 'vacation' ||
-        row.status === 'holiday'
+          row.status === 'late' ||
+          row.status === 'absent' ||
+          row.status === 'personal' ||
+          row.status === 'sick_nocert' ||
+          row.status === 'sick_cert' ||
+          row.status === 'vacation' ||
+          row.status === 'holiday'
           ? row.status
           : 'present';
       map[makeLogKey(empId, dateStr)] = {
@@ -353,7 +353,7 @@ export default function PayFlowPage() {
     return map;
   }, [dbLogs]);
 
-const persistEmployee = useCallback(
+  const persistEmployee = useCallback(
     async (emp: Employee) => {
       const error = await upsertEmployee({
         id: emp.id,
@@ -418,7 +418,7 @@ const persistEmployee = useCallback(
   const [logStatusFilter, setLogStatusFilter] = useState<'all' | 'normal' | 'late' | 'absent' | 'leave'>('all');
   const [missingDayPolicy, setMissingDayPolicy] = useState<'keep' | 'present'>('keep');
 
-  const [calendarEmpId, setCalendarEmpId] = useState<string>(INITIAL_EMPLOYEES[0].id);
+  const [calendarEmpId, setCalendarEmpId] = useState<string>('');
   const [editingCalendarDay, setEditingCalendarDay] = useState<number | null>(null);
 
   useEffect(() => {
@@ -712,11 +712,11 @@ const persistEmployee = useCallback(
         const lateMins = parseLateMinutes(clockIn);
         const status: AttendanceStatus =
           statusRaw === 'absent' ||
-          statusRaw === 'personal' ||
-          statusRaw === 'sick_nocert' ||
-          statusRaw === 'sick_cert' ||
-          statusRaw === 'vacation' ||
-          statusRaw === 'holiday'
+            statusRaw === 'personal' ||
+            statusRaw === 'sick_nocert' ||
+            statusRaw === 'sick_cert' ||
+            statusRaw === 'vacation' ||
+            statusRaw === 'holiday'
             ? statusRaw
             : lateMins > 0 || statusRaw === 'late'
               ? 'late'
@@ -871,11 +871,10 @@ const persistEmployee = useCallback(
                 <button
                   key={item.id}
                   onClick={() => setActiveSection(item.id)}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs font-medium text-left transition ${
-                    isActive
-                      ? 'bg-[#133b2e] text-white border-l-2 border-emerald-400'
-                      : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
-                  }`}
+                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs font-medium text-left transition ${isActive
+                    ? 'bg-[#133b2e] text-white border-l-2 border-emerald-400'
+                    : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
+                    }`}
                 >
                   <span className={isActive ? 'text-emerald-400' : 'text-slate-400'}>
                     {item.icon}
@@ -1224,11 +1223,10 @@ const persistEmployee = useCallback(
                                   Number(e.target.value) || 0
                                 )
                               }
-                              className={`w-16 text-center border rounded-md py-1 px-1 font-semibold focus:border-emerald-500 focus:outline-none ${
-                                row.diligenceEarned > 0
-                                  ? 'border-emerald-300 text-emerald-700 bg-emerald-50/40'
-                                  : 'border-slate-200 text-slate-600'
-                              }`}
+                              className={`w-16 text-center border rounded-md py-1 px-1 font-semibold focus:border-emerald-500 focus:outline-none ${row.diligenceEarned > 0
+                                ? 'border-emerald-300 text-emerald-700 bg-emerald-50/40'
+                                : 'border-slate-200 text-slate-600'
+                                }`}
                             />
                           </td>
 
@@ -1437,15 +1435,14 @@ const persistEmployee = useCallback(
                         </td>
                         <td className="py-2.5 px-3 text-center">
                           <span
-                            className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                              item.statusKind === 'normal'
-                                ? 'bg-emerald-50 text-emerald-600'
-                                : item.statusKind === 'late'
-                                  ? 'bg-amber-50 text-amber-700'
-                                  : item.statusKind === 'absent'
-                                    ? 'bg-rose-50 text-rose-600'
-                                    : 'bg-purple-50 text-purple-700'
-                            }`}
+                            className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${item.statusKind === 'normal'
+                              ? 'bg-emerald-50 text-emerald-600'
+                              : item.statusKind === 'late'
+                                ? 'bg-amber-50 text-amber-700'
+                                : item.statusKind === 'absent'
+                                  ? 'bg-rose-50 text-rose-600'
+                                  : 'bg-purple-50 text-purple-700'
+                              }`}
                           >
                             {item.statusLabel}
                           </span>
@@ -1525,12 +1522,11 @@ const persistEmployee = useCallback(
                     {selectedCalendarPayroll.personalLeaveDays +
                       selectedCalendarPayroll.sickNoCertDays +
                       selectedCalendarPayroll.paidLeaveDays >
-                    0
-                      ? `${
-                          selectedCalendarPayroll.personalLeaveDays +
-                          selectedCalendarPayroll.sickNoCertDays +
-                          selectedCalendarPayroll.paidLeaveDays
-                        } วัน`
+                      0
+                      ? `${selectedCalendarPayroll.personalLeaveDays +
+                      selectedCalendarPayroll.sickNoCertDays +
+                      selectedCalendarPayroll.paidLeaveDays
+                      } วัน`
                       : '-'}
                   </div>
                 </div>
