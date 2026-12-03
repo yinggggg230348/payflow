@@ -149,10 +149,11 @@ function calculateEmployeePayroll(
   monthIndex: number,
   logs: AttendanceLogsMap
 ): EmployeePayrollRow {
-  const daysInMonth = getDaysInMonth(year, monthIndex);
+  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+
   let presentDays = 0;
   let lateDays = 0;
-  let latePenaltyDays = 0; // วันที่สายเกิน 09:30 (โดนหัก 2 ชม.)
+  let latePenaltyDays = 0;
   let lateMinutesTotal = 0;
   let absentDays = 0;
   let personalLeaveDays = 0;
@@ -163,12 +164,12 @@ function calculateEmployeePayroll(
   for (let d = 1; d <= daysInMonth; d++) {
     const dateObj = new Date(year, monthIndex, d);
     const dayOfWeek = dateObj.getDay();
-    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+    const isSunday = dayOfWeek === 0;
     const dateStr = formatDateStr(year, monthIndex, d);
     const log = logs[makeLogKey(emp.id, dateStr)];
 
     if (!log) {
-      if (!isWeekend && emp.type === 'monthly') {
+      if (!isSunday && emp.type === 'monthly') {
         presentDays += 1;
       }
       continue;
@@ -177,48 +178,56 @@ function calculateEmployeePayroll(
     switch (log.status) {
       case 'present':
       case 'late': {
-        const minsLate =
-          log.clockIn
-            ? parseLateMinutes(log.clockIn)
-            : (log.lateMinutes ?? (log.status === 'late' ? 35 : 0));
+        const minsLate = log.clockIn
+          ? parseLateMinutes(log.clockIn)
+          : (log.lateMinutes ?? (log.status === 'late' ? 35 : 0));
 
         if (minsLate > 0 || log.status === 'late') {
           lateDays += 1;
           lateMinutesTotal += minsLate > 0 ? minsLate : 1;
           if (minsLate > 30) {
-            latePenaltyDays += 1; // เลย 09:30 โดนหัก 2 ชม.
+            latePenaltyDays += 1;
           }
         }
         presentDays += 1;
         break;
       }
-      case 'late':
-        lateDays += 1;
-        lateMinutesTotal += log.lateMinutes ?? 120;
-        presentDays += 1;
-        break;
       case 'absent':
         absentDays += 1;
         break;
       case 'personal': {
-        const hrs = log.leaveHours ?? 8;
+        const hrs = Math.min(8, Math.max(0.25, log.leaveHours ?? 8));
         personalLeaveDays += hrs / 8;
-        unpaidLeaveHoursTotal += hrs;
-        if (hrs < 8) presentDays += 1;
+        if (emp.type === 'monthly') {
+          unpaidLeaveHoursTotal += hrs;
+          if (hrs < 8) presentDays += 1;
+        } else {
+          if (hrs < 8) {
+            presentDays += (8 - hrs) / 8;
+          }
+        }
         break;
       }
       case 'sick_nocert': {
-        const hrs = log.leaveHours ?? 8;
+        const hrs = Math.min(8, Math.max(0.25, log.leaveHours ?? 8));
         sickNoCertDays += hrs / 8;
-        unpaidLeaveHoursTotal += hrs;
-        if (hrs < 8) presentDays += 1;
+        if (emp.type === 'monthly') {
+          unpaidLeaveHoursTotal += hrs;
+          if (hrs < 8) presentDays += 1;
+        } else {
+          if (hrs < 8) {
+            presentDays += (8 - hrs) / 8;
+          }
+        }
         break;
       }
       case 'sick_cert':
-      case 'vacation':
-        paidLeaveDays += 1;
-        presentDays += 1;
+      case 'vacation': {
+        const hrs = Math.min(8, Math.max(0.25, log.leaveHours ?? 8));
+        paidLeaveDays += hrs / 8;
+        presentDays += emp.type === 'monthly' ? 1 : hrs / 8;
         break;
+      }
       case 'holiday':
         if (emp.type === 'monthly') presentDays += 1;
         break;
@@ -231,27 +240,31 @@ function calculateEmployeePayroll(
   const basePay = emp.type === 'monthly' ? emp.rate : presentDays * emp.rate;
   const absentDeduction = emp.type === 'monthly' ? absentDays * dailyRate : 0;
   const lateDeduction = latePenaltyDays * 2 * hourlyRate;
-  const leaveDeduction = unpaidLeaveHoursTotal * hourlyRate;
+  const leaveDeduction =
+    emp.type === 'monthly' ? unpaidLeaveHoursTotal * hourlyRate : 0;
 
   const qualifiedDiligence =
     lateDays === 0 &&
     lateMinutesTotal === 0 &&
     absentDays === 0 &&
-    unpaidLeaveHoursTotal === 0;
+    unpaidLeaveHoursTotal === 0 &&
+    personalLeaveDays === 0 &&
+    sickNoCertDays === 0;
   const diligenceEarned = qualifiedDiligence ? emp.diligenceBonus : 0;
 
   const grossPay = Math.max(
     0,
-    basePay + diligenceEarned - absentDeduction - lateDeduction - leaveDeduction
+    basePay - absentDeduction - lateDeduction - leaveDeduction + diligenceEarned
   );
 
-  let ssoDeduction = 0;
-  if (emp.ssoEnabled && grossPay > 0) {
-    const ssoBase = Math.min(17500, Math.max(1650, basePay));
-    ssoDeduction = Math.round(ssoBase * 0.05);
-  }
+  const ssoBase =
+    emp.type === 'monthly'
+      ? Math.min(17500, Math.max(1650, emp.rate))
+      : Math.min(17500, Math.max(1650, basePay));
+  const ssoDeduction =
+    emp.ssoEnabled && grossPay > 0 ? Math.round(ssoBase * 0.05) : 0;
 
-  const whtDeduction = grossPay > 0 ? emp.whtAmount : 0;
+  const whtDeduction = emp.whtAmount || 0;
   const netPay = Math.max(0, grossPay - ssoDeduction - whtDeduction);
 
   return {
@@ -264,10 +277,10 @@ function calculateEmployeePayroll(
     sickNoCertDays,
     paidLeaveDays,
     basePay,
-    diligenceEarned,
     absentDeduction,
     lateDeduction,
     leaveDeduction,
+    diligenceEarned,
     grossPay,
     ssoDeduction,
     whtDeduction,
@@ -1132,7 +1145,7 @@ export default function PayFlowPage() {
                 </div>
               </div>
 
-              <div className="overflow-x-auto max-h-[600px] overflow-y-auto border border-slate-100 rounded-lg">
+              <div className="overflow-x-auto max-h-[78vh] overflow-y-auto border border-slate-100 rounded-lg">
                 <table className="w-full text-xs text-left border-collapse">
                   <thead className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold shadow-2xs">
                     <tr className="border-b border-slate-200 text-slate-500 font-semibold">
