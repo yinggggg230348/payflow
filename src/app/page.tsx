@@ -234,7 +234,10 @@ function calculateEmployeePayroll(
   const leaveDeduction = unpaidLeaveHoursTotal * hourlyRate;
 
   const qualifiedDiligence =
-    lateDays === 0 && absentDays === 0 && unpaidLeaveHoursTotal === 0;
+    lateDays === 0 &&
+    lateMinutesTotal === 0 &&
+    absentDays === 0 &&
+    unpaidLeaveHoursTotal === 0;
   const diligenceEarned = qualifiedDiligence ? emp.diligenceBonus : 0;
 
   const grossPay = Math.max(
@@ -308,6 +311,9 @@ export default function PayFlowPage() {
       diligenceBonus: Number(row.diligence_allowance ?? 500),
       ssoEnabled: row.has_sso ?? true,
       whtAmount: Number(row.tax_withholding ?? 0),
+      bankName: row.bank_name ?? undefined,
+      bankAccount: row.bank_account ?? undefined,
+      paymentChannel: row.payment_channel ?? undefined,
     }));
   }, [dbEmployees]);
 
@@ -1126,9 +1132,9 @@ export default function PayFlowPage() {
                 </div>
               </div>
 
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto max-h-[600px] overflow-y-auto border border-slate-100 rounded-lg">
                 <table className="w-full text-xs text-left border-collapse">
-                  <thead>
+                  <thead className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold shadow-2xs">
                     <tr className="border-b border-slate-200 text-slate-500 font-semibold">
                       <th className="py-2.5 px-2">พนักงาน</th>
                       <th className="py-2.5 px-2 text-center">ประเภท</th>
@@ -1155,6 +1161,13 @@ export default function PayFlowPage() {
                             <div className="font-bold text-slate-900 uppercase">{emp.name}</div>
                             <div className="text-[11px] text-slate-400 mt-0.5">
                               {emp.empCode} · {emp.department}
+                            </div>
+                            <div className="text-[11px] text-slate-500 mt-1">
+                              {emp.paymentChannel === 'cash'
+                                ? 'รับเงินสด'
+                                : emp.bankAccount
+                                  ? `${emp.bankName ? `${emp.bankName}: ` : 'เลขบัญชี: '}${emp.bankAccount}`
+                                  : 'ยังไม่ระบุเลขบัญชี'}
                             </div>
                           </td>
 
@@ -1211,11 +1224,18 @@ export default function PayFlowPage() {
                                   Number(e.target.value) || 0
                                 )
                               }
-                              className={`w-16 text-center border rounded-md py-1 px-1 font-semibold focus:border-emerald-500 focus:outline-none ${row.diligenceEarned > 0
-                                ? 'border-emerald-300 text-emerald-700 bg-emerald-50/40'
-                                : 'border-slate-200 text-slate-600'
-                                }`}
+                              className="w-16 text-center border border-slate-200 rounded-md py-1 px-1 font-semibold text-slate-700 focus:border-emerald-500 focus:outline-none"
                             />
+                            <div
+                              className={`text-[10px] font-bold mt-1 ${row.diligenceEarned > 0
+                                ? 'text-emerald-600'
+                                : 'text-rose-500'
+                                }`}
+                            >
+                              {row.diligenceEarned > 0
+                                ? `ได้ +฿${formatTHB(row.diligenceEarned)}`
+                                : 'ไม่ได้ (฿0)'}
+                            </div>
                           </td>
 
                           <td className="py-3.5 px-2 text-center text-rose-500 font-medium">
@@ -2366,43 +2386,43 @@ function CalendarDayEditModal({
   const theme =
     mainStatus === 'late'
       ? {
-          bar: 'from-amber-400 to-orange-500',
-          badge: 'bg-amber-100 text-amber-800 border-amber-200',
-          label: 'มาสาย',
-          ring: 'focus:ring-amber-500/20 focus:border-amber-500',
-          btn: 'bg-amber-500 hover:bg-amber-600 text-white',
-        }
+        bar: 'from-amber-400 to-orange-500',
+        badge: 'bg-amber-100 text-amber-800 border-amber-200',
+        label: 'มาสาย',
+        ring: 'focus:ring-amber-500/20 focus:border-amber-500',
+        btn: 'bg-amber-500 hover:bg-amber-600 text-white',
+      }
       : mainStatus === 'absent'
         ? {
-            bar: 'from-rose-500 to-red-600',
-            badge: 'bg-rose-100 text-rose-700 border-rose-200',
-            label: 'ขาดงาน',
-            ring: 'focus:ring-rose-500/20 focus:border-rose-500',
-            btn: 'bg-rose-600 hover:bg-rose-700 text-white',
-          }
+          bar: 'from-rose-500 to-red-600',
+          badge: 'bg-rose-100 text-rose-700 border-rose-200',
+          label: 'ขาดงาน',
+          ring: 'focus:ring-rose-500/20 focus:border-rose-500',
+          btn: 'bg-rose-600 hover:bg-rose-700 text-white',
+        }
         : mainStatus === 'holiday'
           ? {
-              bar: 'from-slate-400 to-slate-500',
-              badge: 'bg-slate-200 text-slate-700 border-slate-300',
-              label: 'วันหยุด',
-              ring: 'focus:ring-slate-400/20 focus:border-slate-400',
-              btn: 'bg-slate-700 hover:bg-slate-800 text-white',
-            }
+            bar: 'from-slate-400 to-slate-500',
+            badge: 'bg-slate-200 text-slate-700 border-slate-300',
+            label: 'วันหยุด',
+            ring: 'focus:ring-slate-400/20 focus:border-slate-400',
+            btn: 'bg-slate-700 hover:bg-slate-800 text-white',
+          }
           : mainStatus === 'present'
             ? {
-                bar: 'from-emerald-500 to-teal-500',
-                badge: 'bg-emerald-100 text-emerald-700 border-emerald-200',
-                label: 'ปกติ',
-                ring: 'focus:ring-emerald-500/20 focus:border-emerald-500',
-                btn: 'bg-emerald-600 hover:bg-emerald-700 text-white',
-              }
+              bar: 'from-emerald-500 to-teal-500',
+              badge: 'bg-emerald-100 text-emerald-700 border-emerald-200',
+              label: 'ปกติ',
+              ring: 'focus:ring-emerald-500/20 focus:border-emerald-500',
+              btn: 'bg-emerald-600 hover:bg-emerald-700 text-white',
+            }
             : {
-                bar: 'from-purple-500 to-violet-600',
-                badge: 'bg-purple-100 text-purple-700 border-purple-200',
-                label: `${leaveOptions.find((o) => o.value === leaveType)?.badge ?? 'ลา'} (${safeLeaveHrs} ชม.)`,
-                ring: 'focus:ring-purple-500/20 focus:border-purple-500',
-                btn: 'bg-purple-600 hover:bg-purple-700 text-white',
-              };
+              bar: 'from-purple-500 to-violet-600',
+              badge: 'bg-purple-100 text-purple-700 border-purple-200',
+              label: `${leaveOptions.find((o) => o.value === leaveType)?.badge ?? 'ลา'} (${safeLeaveHrs} ชม.)`,
+              ring: 'focus:ring-purple-500/20 focus:border-purple-500',
+              btn: 'bg-purple-600 hover:bg-purple-700 text-white',
+            };
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[1px] flex items-center justify-center p-4">
@@ -2522,9 +2542,8 @@ function CalendarDayEditModal({
                     เวลาทำงานที่เหลือ: <strong>{workedHrsPreview} ชม.</strong>
                   </span>
                   <span
-                    className={`font-bold ${
-                      leaveDeductPreview > 0 ? 'text-rose-600' : 'text-emerald-700'
-                    }`}
+                    className={`font-bold ${leaveDeductPreview > 0 ? 'text-rose-600' : 'text-emerald-700'
+                      }`}
                   >
                     {leaveDeductPreview > 0
                       ? `หัก -฿${formatTHB(leaveDeductPreview)}`
