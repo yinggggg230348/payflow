@@ -324,6 +324,10 @@ export default function PayFlowPage() {
           : 'present';
       map[makeLogKey(empId, dateStr)] = {
         status: validStatus,
+        clockIn: row.clock_in ? String(row.clock_in).slice(0, 5) : undefined,
+        clockOut: row.clock_out ? String(row.clock_out).slice(0, 5) : undefined,
+        lateMinutes: row.late_minutes !== null && row.late_minutes !== undefined ? Number(row.late_minutes) : undefined,
+        leaveHours: row.leave_units !== null && row.leave_units !== undefined ? Number(row.leave_units) : undefined,
         note: row.note ?? undefined,
       };
     }
@@ -366,25 +370,27 @@ export default function PayFlowPage() {
           .eq('work_date', dateStr);
         if (error) {
           notify(`ลบข้อมูลตอกบัตรไม่สำเร็จ: ${error.message}`);
-          return;
+          return false;
         }
         await fetchAll();
-        return;
+        return true;
       }
       const error = await upsertLog({
         employee_id: empId,
         work_date: dateStr,
-        clock_in: val.clockIn ?? null,
-        clock_out: val.clockOut ?? null,
+        clock_in: val.clockIn ? (val.clockIn.length === 5 ? `${val.clockIn}:00` : val.clockIn) : null,
+        clock_out: val.clockOut ? (val.clockOut.length === 5 ? `${val.clockOut}:00` : val.clockOut) : null,
         status: val.status,
-        late_minutes: val.lateMinutes ?? null,
-        leave_units: val.leaveHours ?? null,
+        late_minutes: val.lateMinutes ?? 0,
+        leave_units: val.leaveHours ?? 0,
         note: val.note ?? null,
       });
       if (error) {
         console.error('Failed to save attendance log:', error);
         notify(`บันทึกตอกบัตรไม่สำเร็จ: ${error.message}`);
+        return false;
       }
+      return true;
     },
     [upsertLog, fetchAll, notify]
   );
@@ -1784,14 +1790,15 @@ export default function PayFlowPage() {
           onClose={() => setEditingCalendarDay(null)}
           onSave={async (newData) => {
             const dateStr = formatDateStr(YEAR, selectedMonth, editingCalendarDay);
-            await persistLog(calendarEmpId, dateStr, newData);
+            const ok = await persistLog(calendarEmpId, dateStr, newData);
+            if (!ok) return;
             setEditingCalendarDay(null);
             notify(`บันทึกข้อมูลวันที่ ${editingCalendarDay} ${THAI_MONTHS[selectedMonth]} แล้ว`);
           }}
         />
       )}
 
-{showAddModal && (
+      {showAddModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/45 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-xl border border-slate-200 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
@@ -1969,8 +1976,8 @@ export default function PayFlowPage() {
           </div>
         </div>
       )}
-      
-{editingEmp && (
+
+      {editingEmp && (
         <div className="fixed inset-0 z-50 bg-slate-950/45 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-xl border border-slate-200 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">

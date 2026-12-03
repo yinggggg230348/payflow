@@ -77,17 +77,27 @@ export function useSupabasePayrollSync() {
         .eq('work_date', log.work_date)
         .maybeSingle();
 
-      if (findErr) return findErr;
-
-      const payloadToSave = existing?.id ? { ...log, id: existing.id } : log;
-      const { error } = await supabase
-        .from('attendance_logs')
-        .upsert(payloadToSave, { onConflict: 'id' });
-
-      if (!error) {
-        await fetchAll();
+      if (findErr) {
+        console.error('find attendance_log error:', findErr);
+        return findErr;
       }
-      return error;
+
+      const { error } = existing?.id
+        ? await supabase
+          .from('attendance_logs')
+          .update(log)
+          .eq('id', existing.id)
+        : await supabase
+          .from('attendance_logs')
+          .insert(log);
+
+      if (error) {
+        console.error('save attendance_log error:', error);
+        return error;
+      }
+
+      await fetchAll();
+      return null;
     },
     [fetchAll]
   );
