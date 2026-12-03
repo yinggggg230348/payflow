@@ -20,6 +20,8 @@ import {
   X,
   CheckCircle2,
   Printer,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { useSupabasePayrollSync } from '@/hooks/useSupabasePayrollSync';
 import { getSupabaseClient } from '@/lib/supabase';
@@ -404,6 +406,7 @@ export default function PayFlowPage() {
 
   const [calendarEmpId, setCalendarEmpId] = useState<string>('');
   const [editingCalendarDay, setEditingCalendarDay] = useState<number | null>(null);
+  const [showCalendarSalary, setShowCalendarSalary] = useState<boolean>(false);
 
   useEffect(() => {
     if (employees.length > 0 && !employees.some((e) => e.id === calendarEmpId)) {
@@ -1514,13 +1517,31 @@ export default function PayFlowPage() {
                 <div className="bg-white rounded-xl border border-slate-200/90 p-3.5 shadow-2xs">
                   <div className="text-[11px] text-slate-400">เบี้ยขยัน</div>
                   <div className="text-base font-extrabold text-emerald-600 mt-1">
-                    +฿{formatTHB(selectedCalendarPayroll.diligenceEarned)}
+                    {showCalendarSalary
+                      ? `+฿${formatTHB(selectedCalendarPayroll.diligenceEarned)}`
+                      : '••••••'}
                   </div>
                 </div>
                 <div className="bg-white rounded-xl border border-slate-200/90 p-3.5 shadow-2xs">
-                  <div className="text-[11px] text-slate-400">รับสุทธิเดือนนี้</div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] text-slate-400">รับสุทธิเดือนนี้</span>
+                    <button
+                      type="button"
+                      onClick={() => setShowCalendarSalary((prev) => !prev)}
+                      className="text-slate-400 hover:text-slate-700 p-0.5 rounded transition cursor-pointer"
+                      title={showCalendarSalary ? 'ซ่อนตัวเลขเงินเดือน' : 'แสดงตัวเลขเงินเดือน'}
+                    >
+                      {showCalendarSalary ? (
+                        <EyeOff className="w-3.5 h-3.5" />
+                      ) : (
+                        <Eye className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  </div>
                   <div className="text-base font-extrabold text-slate-900 mt-1">
-                    ฿{formatTHB(selectedCalendarPayroll.netPay)}
+                    {showCalendarSalary
+                      ? `฿${formatTHB(selectedCalendarPayroll.netPay)}`
+                      : '฿••••••'}
                   </div>
                 </div>
               </div>
@@ -1565,63 +1586,97 @@ export default function PayFlowPage() {
                       const log = logs[makeLogKey(calendarEmpId, dateStr)];
 
                       const isHolidayDay = log?.status === 'holiday' || (!log && isWeekend);
-                      const isLateDay =
-                        log?.status === 'late' ||
-                        (log?.clockIn ? parseLateMinutes(log.clockIn) > 0 : false);
                       const isAbsentDay = log?.status === 'absent';
                       const isLeaveDay =
                         log?.status === 'personal' ||
                         log?.status === 'sick_nocert' ||
                         log?.status === 'sick_cert' ||
                         log?.status === 'vacation';
+                      const isLateDay =
+                        !isHolidayDay &&
+                        !isAbsentDay &&
+                        !isLeaveDay &&
+                        (log?.status === 'late' ||
+                          (log?.clockIn ? parseLateMinutes(log.clockIn) > 0 : false));
 
                       let cardStyle =
-                        'bg-[#f2fbf6] border-emerald-200/80 text-slate-700 hover:border-emerald-400';
-                      let tagLabel = 'ปกติ';
-                      let tagStyle = 'bg-emerald-100/80 text-emerald-700';
+                        'bg-emerald-50/80 border-emerald-200 text-emerald-950 hover:border-emerald-400';
+                      let badgeLabel = 'ปกติ';
+                      let badgeStyle =
+                        'bg-emerald-100 text-emerald-700 border border-emerald-200/80';
+                      let dotColor = 'bg-emerald-500';
 
                       if (isHolidayDay) {
                         cardStyle =
-                          'bg-slate-50 border-slate-200/70 text-slate-400 hover:border-slate-300';
-                        tagLabel = 'วันหยุด';
-                        tagStyle = 'text-slate-400';
+                          'bg-slate-100/80 border-slate-200 text-slate-400 hover:border-slate-300';
+                        badgeLabel = 'วันหยุด';
+                        badgeStyle = 'bg-slate-200/70 text-slate-500';
+                        dotColor = 'bg-slate-400';
                       } else if (isAbsentDay) {
-                        cardStyle = 'bg-rose-50/70 border-rose-200 text-rose-900';
-                        tagLabel = 'ขาด';
-                        tagStyle = 'bg-rose-100 text-rose-700';
+                        cardStyle =
+                          'bg-rose-50 border-rose-300 text-rose-950 hover:border-rose-400';
+                        badgeLabel = 'ขาดงาน';
+                        badgeStyle = 'bg-rose-100 text-rose-700 border border-rose-200';
+                        dotColor = 'bg-rose-500';
                       } else if (isLateDay) {
-                        cardStyle = 'bg-amber-50/70 border-amber-200 text-amber-900';
-                        tagLabel = 'มาสาย';
-                        tagStyle = 'bg-amber-100 text-amber-700';
+                        cardStyle =
+                          'bg-amber-50 border-amber-300 text-amber-950 hover:border-amber-400';
+                        badgeLabel = 'มาสาย';
+                        badgeStyle = 'bg-amber-100 text-amber-800 border border-amber-200';
+                        dotColor = 'bg-amber-500';
                       } else if (isLeaveDay) {
-                        cardStyle = 'bg-purple-50/70 border-purple-200 text-purple-900';
-                        tagLabel = 'ลา';
-                        tagStyle = 'bg-purple-100 text-purple-700';
+                        const leaveText =
+                          log?.status === 'personal'
+                            ? 'ลากิจ'
+                            : log?.status === 'sick_nocert'
+                              ? 'ลาป่วย (ไม่มีใบ)'
+                              : log?.status === 'sick_cert'
+                                ? 'ลาป่วย'
+                                : 'ลาพักร้อน';
+                        cardStyle =
+                          'bg-purple-50 border-purple-300 text-purple-950 hover:border-purple-400';
+                        badgeLabel = leaveText;
+                        badgeStyle = 'bg-purple-100 text-purple-700 border border-purple-200';
+                        dotColor = 'bg-purple-500';
                       }
 
                       nodes.push(
                         <button
                           key={day}
+                          type="button"
                           onClick={() => setEditingCalendarDay(day)}
-                          className={`h-24 rounded-xl border p-2.5 text-left flex flex-col justify-between transition cursor-pointer ${cardStyle}`}
+                          className={`h-24 rounded-xl border p-2.5 text-left flex flex-col justify-between transition shadow-2xs cursor-pointer ${cardStyle}`}
                         >
-                          <div className="flex items-center justify-between w-full">
-                            <span className="text-xs font-bold">{day}</span>
+                          <div className="flex items-center justify-between gap-1 w-full">
+                            <div className="flex items-center gap-1.5">
+                              <span className={`w-2 h-2 rounded-full shrink-0 ${dotColor}`} />
+                              <span className="text-xs font-extrabold">{day}</span>
+                            </div>
                             <span
-                              className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${tagStyle}`}
+                              className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md truncate max-w-[82px] ${badgeStyle}`}
                             >
-                              {tagLabel}
+                              {badgeLabel}
                             </span>
                           </div>
 
                           {!isHolidayDay && !isAbsentDay ? (
-                            <div className="text-[11px] text-slate-500 space-y-0.5 leading-tight">
-                              <div>เข้า: {log?.clockIn ?? '09:00'}</div>
-                              <div>ออก: {log?.clockOut ?? '18:00'}</div>
+                            <div className="text-[11px] text-slate-600 space-y-0.5 leading-tight">
+                              <div>
+                                เข้า:{' '}
+                                <span className="font-semibold text-slate-800">
+                                  {log?.clockIn ?? '09:00'}
+                                </span>
+                              </div>
+                              <div>
+                                ออก:{' '}
+                                <span className="font-semibold text-slate-800">
+                                  {log?.clockOut ?? '18:00'}
+                                </span>
+                              </div>
                             </div>
                           ) : (
-                            <div className="text-[10px] text-slate-400">
-                              {isAbsentDay ? 'ไม่มาทำงาน' : ''}
+                            <div className="text-[11px] font-medium opacity-75">
+                              {isAbsentDay ? 'ไม่มาทำงาน' : 'วันหยุด'}
                             </div>
                           )}
                         </button>
@@ -2269,115 +2324,181 @@ function CalendarDayEditModal({
   const [clockOut, setClockOut] = useState<string>(existing?.clockOut ?? '18:00');
   const [note, setNote] = useState<string>(existing?.note ?? '');
 
+  const theme =
+    status === 'late'
+      ? {
+          bar: 'from-amber-400 to-orange-500',
+          badge: 'bg-amber-100 text-amber-800 border-amber-200',
+          label: 'มาสาย',
+          ring: 'focus:ring-amber-500/20 focus:border-amber-500',
+          btn: 'bg-amber-500 hover:bg-amber-600 text-white',
+        }
+      : status === 'absent'
+        ? {
+            bar: 'from-rose-500 to-red-600',
+            badge: 'bg-rose-100 text-rose-700 border-rose-200',
+            label: 'ขาดงาน',
+            ring: 'focus:ring-rose-500/20 focus:border-rose-500',
+            btn: 'bg-rose-600 hover:bg-rose-700 text-white',
+          }
+        : status === 'holiday'
+          ? {
+              bar: 'from-slate-400 to-slate-500',
+              badge: 'bg-slate-200 text-slate-700 border-slate-300',
+              label: 'วันหยุด',
+              ring: 'focus:ring-slate-400/20 focus:border-slate-400',
+              btn: 'bg-slate-700 hover:bg-slate-800 text-white',
+            }
+          : status === 'present'
+            ? {
+                bar: 'from-emerald-500 to-teal-500',
+                badge: 'bg-emerald-100 text-emerald-700 border-emerald-200',
+                label: 'ปกติ',
+                ring: 'focus:ring-emerald-500/20 focus:border-emerald-500',
+                btn: 'bg-emerald-600 hover:bg-emerald-700 text-white',
+              }
+            : {
+                bar: 'from-purple-500 to-violet-600',
+                badge: 'bg-purple-100 text-purple-700 border-purple-200',
+                label:
+                  status === 'personal'
+                    ? 'ลากิจ'
+                    : status === 'sick_nocert'
+                      ? 'ลาป่วย (ไม่มีใบ)'
+                      : status === 'sick_cert'
+                        ? 'ลาป่วย'
+                        : 'ลาพักร้อน',
+                ring: 'focus:ring-purple-500/20 focus:border-purple-500',
+                btn: 'bg-purple-600 hover:bg-purple-700 text-white',
+              };
+
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/45 flex items-center justify-center p-4">
-      <div className="bg-white rounded-xl max-w-sm w-full p-5 shadow-xl border border-slate-200 space-y-3.5 text-xs">
-        <div className="flex items-center justify-between border-b pb-2">
-          <div>
-            <div className="font-bold text-sm text-slate-900">
-              วันที่ {day} {monthName} {year}
-            </div>
-            <div className="text-slate-400">{employee.name}</div>
-          </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-700 cursor-pointer">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+    <div className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200/90 text-xs">
+        <div className={`h-2 w-full bg-gradient-to-r ${theme.bar}`} />
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            onSave({
-              status,
-              clockIn: status === 'absent' || status === 'holiday' ? undefined : clockIn,
-              clockOut: status === 'absent' || status === 'holiday' ? undefined : clockOut,
-              lateMinutes: parseLateMinutes(clockIn),
-              note: note.trim() || undefined,
-            });
-          }}
-          className="space-y-3"
-        >
-          <div>
-            <label className="block font-semibold text-slate-700 mb-1">สถานะ</label>
-            <select
-              value={status}
-              onChange={(e) => setStatus(e.target.value as AttendanceStatus)}
-              className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white"
+        <div className="p-5 space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="font-bold text-base text-slate-900">
+                  วันที่ {day} {monthName} {year}
+                </h3>
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${theme.badge}`}>
+                  {theme.label}
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {employee.name} <span className="text-slate-400">({employee.empCode})</span>
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
             >
-              <option value="present">ปกติ</option>
-              <option value="late">มาสาย</option>
-              <option value="absent">ขาดงาน</option>
-              <option value="personal">ลากิจ</option>
-              <option value="sick_nocert">ลาป่วย (ไม่มีใบรับรอง)</option>
-              <option value="sick_cert">ลาป่วย (มีใบรับรอง)</option>
-              <option value="vacation">ลาพักร้อน</option>
-              <option value="holiday">วันหยุด</option>
-            </select>
+              <X className="w-4 h-4" />
+            </button>
           </div>
 
-          {status !== 'absent' && status !== 'holiday' && (
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">เวลาเข้า</label>
-                <input
-                  type="time"
-                  value={clockIn}
-                  onChange={(e) => setClockIn(e.target.value)}
-                  className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5"
-                />
-              </div>
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">เวลาออก</label>
-                <input
-                  type="time"
-                  value={clockOut}
-                  onChange={(e) => setClockOut(e.target.value)}
-                  className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5"
-                />
-              </div>
-            </div>
-          )}
-
-          <div>
-            <label className="block font-semibold text-slate-700 mb-1">หมายเหตุ</label>
-            <input
-              type="text"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="ระบุหมายเหตุ..."
-              className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5"
-            />
-          </div>
-
-          <div className="flex justify-between items-center pt-2 border-t">
-            {existing ? (
-              <button
-                type="button"
-                onClick={() => onSave(null)}
-                className="text-rose-500 font-semibold hover:underline cursor-pointer"
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const parsedLate = parseLateMinutes(clockIn);
+              const effectiveLate =
+                status === 'late' ? (parsedLate > 0 ? parsedLate : 30) : parsedLate;
+              onSave({
+                status,
+                clockIn: status === 'absent' || status === 'holiday' ? undefined : clockIn,
+                clockOut: status === 'absent' || status === 'holiday' ? undefined : clockOut,
+                lateMinutes: effectiveLate,
+                note: note.trim() || undefined,
+              });
+            }}
+            className="space-y-3.5"
+          >
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1.5">สถานะการทำงาน</label>
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value as AttendanceStatus)}
+                className={`w-full border border-slate-200 bg-slate-50/60 focus:bg-white rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 transition ${theme.ring}`}
               >
-                ล้างค่าวันนั้น
-              </button>
-            ) : (
-              <span />
+                <option value="present">ปกติ (เข้างานตรงเวลา)</option>
+                <option value="late">มาสาย</option>
+                <option value="absent">ขาดงาน</option>
+                <option value="personal">ลากิจ</option>
+                <option value="sick_nocert">ลาป่วย (ไม่มีใบรับรองแพทย์)</option>
+                <option value="sick_cert">ลาป่วย (มีใบรับรองแพทย์)</option>
+                <option value="vacation">ลาพักร้อน</option>
+                <option value="holiday">วันหยุด</option>
+              </select>
+            </div>
+
+            {status !== 'absent' && status !== 'holiday' && (
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1.5">เวลาเข้า</label>
+                  <input
+                    type="time"
+                    value={clockIn}
+                    onChange={(e) => setClockIn(e.target.value)}
+                    className={`w-full border border-slate-200 bg-slate-50/60 focus:bg-white rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 transition ${theme.ring}`}
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1.5">เวลาออก</label>
+                  <input
+                    type="time"
+                    value={clockOut}
+                    onChange={(e) => setClockOut(e.target.value)}
+                    className={`w-full border border-slate-200 bg-slate-50/60 focus:bg-white rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 transition ${theme.ring}`}
+                  />
+                </div>
+              </div>
             )}
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 cursor-pointer"
-              >
-                ยกเลิก
-              </button>
-              <button
-                type="submit"
-                className="px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold cursor-pointer"
-              >
-                บันทึก
-              </button>
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1.5">หมายเหตุ</label>
+              <input
+                type="text"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="เช่น ลาครึ่งวันเช้า, รถติด..."
+                className={`w-full border border-slate-200 bg-slate-50/60 focus:bg-white rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 transition ${theme.ring}`}
+              />
             </div>
-          </div>
-        </form>
+
+            <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+              {existing ? (
+                <button
+                  type="button"
+                  onClick={() => onSave(null)}
+                  className="text-rose-600 hover:text-rose-700 font-semibold px-2 py-1 rounded-lg hover:bg-rose-50 transition cursor-pointer"
+                >
+                  ล้างค่าวันนั้น
+                </button>
+              ) : (
+                <span />
+              )}
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold transition cursor-pointer"
+                >
+                  ยกเลิก
+                </button>
+                <button
+                  type="submit"
+                  className={`px-4 py-2 rounded-xl font-semibold shadow-sm transition cursor-pointer ${theme.btn}`}
+                >
+                  บันทึก
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   );
