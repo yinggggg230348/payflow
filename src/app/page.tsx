@@ -344,7 +344,7 @@ export default function PayFlowPage() {
         tax_withholding: emp.whtAmount,
         bank_name: emp.bankName || null,
         bank_account: emp.bankAccount || null,
-        payment_channel: emp.paymentChannel || null,
+        payment_channel: emp.paymentChannel || 'bank_transfer',
       });
       if (error) {
         console.error('Failed to save employee:', error);
