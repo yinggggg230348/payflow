@@ -1970,7 +1970,7 @@ export default function PayFlowPage() {
         </div>
       )}
       
-      {editingEmp && (
+{editingEmp && (
         <div className="fixed inset-0 z-50 bg-slate-950/45 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-xl border border-slate-200 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
@@ -2019,6 +2019,7 @@ export default function PayFlowPage() {
                   </select>
                 </div>
               </div>
+
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">ชื่อ-นามสกุล</label>
                 <input
@@ -2029,6 +2030,7 @@ export default function PayFlowPage() {
                   className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5"
                 />
               </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">แผนก</label>
@@ -2052,6 +2054,96 @@ export default function PayFlowPage() {
                   />
                 </div>
               </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">ช่องทางการจ่ายเงิน</label>
+                  <select
+                    value={editingEmp.paymentChannel ?? 'bank_transfer'}
+                    onChange={(e) =>
+                      setEditingEmp({ ...editingEmp, paymentChannel: e.target.value })
+                    }
+                    className="w-full border border-slate-200 rounded-lg px-2 py-1.5 bg-white"
+                  >
+                    <option value="bank_transfer">โอนธนาคาร</option>
+                    <option value="promptpay">พร้อมเพย์</option>
+                    <option value="cash">เงินสด</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">ธนาคาร</label>
+                  <input
+                    type="text"
+                    value={editingEmp.bankName ?? ''}
+                    onChange={(e) => setEditingEmp({ ...editingEmp, bankName: e.target.value })}
+                    placeholder="เช่น กสิกรไทย"
+                    className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">เลขที่บัญชี</label>
+                  <input
+                    type="text"
+                    value={editingEmp.bankAccount ?? ''}
+                    onChange={(e) => setEditingEmp({ ...editingEmp, bankAccount: e.target.value })}
+                    placeholder="เลขบัญชี / พร้อมเพย์"
+                    className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">เบี้ยขยัน</label>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={(editingEmp.diligenceBonus ?? 0) > 0 ? 'yes' : 'no'}
+                      onChange={(e) =>
+                        setEditingEmp({
+                          ...editingEmp,
+                          diligenceBonus:
+                            e.target.value === 'yes'
+                              ? editingEmp.diligenceBonus && editingEmp.diligenceBonus > 0
+                                ? editingEmp.diligenceBonus
+                                : 500
+                              : 0,
+                        })
+                      }
+                      className="border border-slate-200 rounded-lg px-2 py-1.5 bg-white"
+                    >
+                      <option value="yes">ได้เบี้ยขยัน</option>
+                      <option value="no">ไม่ได้เบี้ยขยัน</option>
+                    </select>
+                    {(editingEmp.diligenceBonus ?? 0) > 0 && (
+                      <input
+                        type="number"
+                        value={editingEmp.diligenceBonus ?? 500}
+                        onChange={(e) =>
+                          setEditingEmp({
+                            ...editingEmp,
+                            diligenceBonus: Number(e.target.value) || 0,
+                          })
+                        }
+                        className="w-20 border border-slate-200 rounded-lg px-2 py-1.5"
+                      />
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">ประกันสังคม</label>
+                  <select
+                    value={editingEmp.ssoEnabled === false ? 'no' : 'yes'}
+                    onChange={(e) =>
+                      setEditingEmp({ ...editingEmp, ssoEnabled: e.target.value === 'yes' })
+                    }
+                    className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white"
+                  >
+                    <option value="yes">ประกันสังคม</option>
+                    <option value="no">ไม่ประกันสังคม</option>
+                  </select>
+                </div>
+              </div>
+
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
