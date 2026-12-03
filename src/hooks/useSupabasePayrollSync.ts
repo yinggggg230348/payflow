@@ -3,16 +3,17 @@ import { getSupabaseClient } from '@/lib/supabase';
 
 export interface EmployeeDbRow {
   id: string;
-  emp_code: string | null;
+  emp_code: string;
   full_name: string;
-  department: string | null;
-  position: string | null;
-  emp_type: string | null;
-  base_rate: number | null;
-  diligence_allowance: number | null;
-  has_sso: boolean | null;
-  tax_withholding: number | null;
-  is_active?: boolean | null;
+  department: string;
+  emp_type: string;
+  base_rate: number;
+  diligence_allowance: number;
+  has_sso: boolean;
+  tax_withholding: number;
+  bank_name?: string | null;
+  bank_account?: string | null;
+  payment_channel?: string | null;
 }
 
 export interface AttendanceLogDbRow {

@@ -34,12 +34,14 @@ export interface Employee {
   empCode: string;
   name: string;
   department: string;
-  position: string;
   type: EmploymentType;
   rate: number;
   diligenceBonus: number;
   ssoEnabled: boolean;
   whtAmount: number;
+  bankName?: string;
+  bankAccount?: string;
+  paymentChannel?: string;
 }
 
 export type AttendanceStatus =
@@ -101,30 +103,6 @@ const THAI_MONTHS = [
   'ตุลาคม',
   'พฤศจิกายน',
   'ธันวาคม',
-];
-
-const INITIAL_EMPLOYEES: Employee[] = [
-  { id: '11111111-1111-4111-8111-111111111101', empCode: '490001', name: 'CHIH CHIEN-CHENG', department: 'CEO', position: 'CEO', type: 'monthly', rate: 50000, diligenceBonus: 0, ssoEnabled: true, whtAmount: 1792 },
-  { id: '11111111-1111-4111-8111-111111111102', empCode: '620011', name: 'Miss Chen Yi-Hui', department: 'Sale', position: 'Sale', type: 'monthly', rate: 50000, diligenceBonus: 0, ssoEnabled: true, whtAmount: 1717 },
-  { id: '11111111-1111-4111-8111-111111111103', empCode: '620013', name: 'MR.JEAN FRANCOIS LAUGIER', department: 'Implement', position: 'Implement', type: 'monthly', rate: 75000, diligenceBonus: 0, ssoEnabled: true, whtAmount: 5179.17 },
-  { id: '11111111-1111-4111-8111-111111111104', empCode: '630018', name: 'MR. LUKE JOHN MILLIGAN', department: 'Sale', position: 'Sale', type: 'monthly', rate: 70000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 2000 },
-  { id: '11111111-1111-4111-8111-111111111105', empCode: '640001', name: 'MRS. SZE SZE KATHY NG', department: 'Sale', position: 'Sale', type: 'monthly', rate: 50000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 1717 },
-  { id: '11111111-1111-4111-8111-111111111106', empCode: '650015', name: 'น.ส.บุสรา พินิจภาสกร', department: 'Admin', position: 'Admin', type: 'monthly', rate: 28000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 450 },
-  { id: '11111111-1111-4111-8111-111111111107', empCode: '660001', name: 'น.ส.มุกดา อารีย์', department: 'HR', position: 'HR', type: 'monthly', rate: 26000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 350 },
-  { id: '11111111-1111-4111-8111-111111111108', empCode: '660002', name: 'น.ส.ราตรี แซ่ดู', department: 'Admin', position: 'Admin', type: 'monthly', rate: 25000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 300 },
-  { id: '11111111-1111-4111-8111-111111111109', empCode: '660003', name: 'น.ส.ศานันท์ทินี สืบุ', department: 'Sale', position: 'Sale', type: 'monthly', rate: 27000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 400 },
-  { id: '11111111-1111-4111-8111-111111111110', empCode: '660006', name: 'Ms.Zhaoli Tan', department: 'Operation', position: 'Operation', type: 'monthly', rate: 32000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 750 },
-  { id: '11111111-1111-4111-8111-111111111111', empCode: '670001', name: 'MR.LI GAOSONG', department: 'Implement', position: 'Implement', type: 'monthly', rate: 35000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 950 },
-  { id: '11111111-1111-4111-8111-111111111112', empCode: '670031', name: 'MRS. EI EI KHIN', department: 'Support', position: 'Support', type: 'monthly', rate: 24000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 250 },
-  { id: '11111111-1111-4111-8111-111111111113', empCode: '670032', name: 'Wai Wai Hlaing', department: 'Support', position: 'Support', type: 'monthly', rate: 24000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 250 },
-  { id: '11111111-1111-4111-8111-111111111114', empCode: '670040', name: 'น.ส.กัญญารัตน์ สุขใจ', department: 'Accounting', position: 'Accounting', type: 'monthly', rate: 29000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 520 },
-  { id: '11111111-1111-4111-8111-111111111115', empCode: '670045', name: 'นายธนวัฒน์ เจริญสุข', department: 'IT', position: 'IT', type: 'monthly', rate: 34000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 880 },
-  { id: '11111111-1111-4111-8111-111111111116', empCode: '670052', name: 'น.ส.พิมพ์ชนก วงศ์ใหญ่', department: 'Marketing', position: 'Marketing', type: 'monthly', rate: 26500, diligenceBonus: 500, ssoEnabled: true, whtAmount: 380 },
-  { id: '11111111-1111-4111-8111-111111111117', empCode: '670061', name: 'นายณัฐพงศ์ ทองคำ', department: 'Sale', position: 'Sale', type: 'monthly', rate: 28500, diligenceBonus: 500, ssoEnabled: true, whtAmount: 480 },
-  { id: '11111111-1111-4111-8111-111111111118', empCode: '670074', name: 'น.ส.อรอนงค์ ดีเลิศ', department: 'Admin', position: 'Admin', type: 'monthly', rate: 23000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 200 },
-  { id: '11111111-1111-4111-8111-111111111119', empCode: '680005', name: 'นายชัยวัฒน์ มีสุข', department: 'Support', position: 'Support', type: 'monthly', rate: 25500, diligenceBonus: 500, ssoEnabled: true, whtAmount: 320 },
-  { id: '11111111-1111-4111-8111-111111111120', empCode: '680012', name: 'น.ส.สุภาพร แสงทอง', department: 'Accounting', position: 'Accounting', type: 'monthly', rate: 27500, diligenceBonus: 500, ssoEnabled: true, whtAmount: 420 },
-  { id: '11111111-1111-4111-8111-111111111121', empCode: '680019', name: 'นายเอกชัย รักงาน', department: 'Operation', position: 'Operation', type: 'monthly', rate: 24000, diligenceBonus: 500, ssoEnabled: true, whtAmount: 250 },
 ];
 
 // ============================================================================
@@ -318,8 +296,7 @@ export default function PayFlowPage() {
       id: String(row.id),
       empCode: row.emp_code ?? String(row.id),
       name: row.full_name,
-      department: row.department ?? row.position ?? 'General',
-      position: row.position ?? row.department ?? 'Staff',
+      department: row.department ?? 'General',
       type: row.emp_type === 'daily' ? 'daily' : 'monthly',
       rate: Number(row.base_rate ?? 0),
       diligenceBonus: Number(row.diligence_allowance ?? 500),
@@ -359,13 +336,15 @@ export default function PayFlowPage() {
         id: emp.id,
         emp_code: emp.empCode,
         full_name: emp.name,
-        department: emp.department || emp.position,
-        position: emp.position || emp.department,
+        department: emp.department || 'General',
         emp_type: emp.type,
         base_rate: emp.rate,
         diligence_allowance: emp.diligenceBonus,
         has_sso: emp.ssoEnabled,
         tax_withholding: emp.whtAmount,
+        bank_name: emp.bankName || null,
+        bank_account: emp.bankAccount || null,
+        payment_channel: emp.paymentChannel || null,
       });
       if (error) {
         console.error('Failed to save employee:', error);
@@ -376,7 +355,6 @@ export default function PayFlowPage() {
     },
     [upsertEmployee, notify]
   );
-
   const persistLog = useCallback(
     async (empId: string, dateStr: string, val: DailyLog | null) => {
       const supabase = getSupabaseClient();
@@ -435,7 +413,6 @@ export default function PayFlowPage() {
     empCode: '680025',
     name: '',
     department: 'Sale',
-    position: 'Sale',
     type: 'monthly',
     rate: 25000,
     diligenceBonus: 500,
@@ -643,7 +620,6 @@ export default function PayFlowPage() {
       empCode: `6800${Math.floor(26 + Math.random() * 70)}`,
       name: '',
       department: 'Sale',
-      position: 'Sale',
       type: 'monthly',
       rate: 25000,
       diligenceBonus: 500,
@@ -755,7 +731,6 @@ export default function PayFlowPage() {
           empCode: empCode || `6801${i}`,
           name,
           department: dept || 'General',
-          position: pos || dept || 'Staff',
           type: typeRaw === 'daily' ? 'daily' : 'monthly',
           rate: Number(rateRaw) || 20000,
           diligenceBonus: bonusRaw !== undefined && bonusRaw !== '' ? Number(bonusRaw) : 500,
@@ -1816,7 +1791,7 @@ export default function PayFlowPage() {
         />
       )}
 
-      {showAddModal && (
+{showAddModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/45 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-xl border border-slate-200 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
@@ -1854,6 +1829,7 @@ export default function PayFlowPage() {
                   </select>
                 </div>
               </div>
+
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">ชื่อ-นามสกุล</label>
                 <input
@@ -1864,6 +1840,7 @@ export default function PayFlowPage() {
                   className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5"
                 />
               </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">แผนก</label>
@@ -1885,6 +1862,94 @@ export default function PayFlowPage() {
                   />
                 </div>
               </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">ช่องทางการจ่ายเงิน</label>
+                  <select
+                    value={newEmp.paymentChannel ?? 'bank_transfer'}
+                    onChange={(e) => setNewEmp({ ...newEmp, paymentChannel: e.target.value })}
+                    className="w-full border border-slate-200 rounded-lg px-2 py-1.5 bg-white"
+                  >
+                    <option value="bank_transfer">โอนธนาคาร</option>
+                    <option value="promptpay">พร้อมเพย์</option>
+                    <option value="cash">เงินสด</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">ธนาคาร</label>
+                  <input
+                    type="text"
+                    value={newEmp.bankName ?? ''}
+                    onChange={(e) => setNewEmp({ ...newEmp, bankName: e.target.value })}
+                    placeholder="เช่น กสิกรไทย"
+                    className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">เลขที่บัญชี</label>
+                  <input
+                    type="text"
+                    value={newEmp.bankAccount ?? ''}
+                    onChange={(e) => setNewEmp({ ...newEmp, bankAccount: e.target.value })}
+                    placeholder="เลขบัญชี / พร้อมเพย์"
+                    className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">เบี้ยขยัน</label>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={(newEmp.diligenceBonus ?? 0) > 0 ? 'yes' : 'no'}
+                      onChange={(e) =>
+                        setNewEmp({
+                          ...newEmp,
+                          diligenceBonus:
+                            e.target.value === 'yes'
+                              ? newEmp.diligenceBonus && newEmp.diligenceBonus > 0
+                                ? newEmp.diligenceBonus
+                                : 500
+                              : 0,
+                        })
+                      }
+                      className="border border-slate-200 rounded-lg px-2 py-1.5 bg-white"
+                    >
+                      <option value="yes">ได้เบี้ยขยัน</option>
+                      <option value="no">ไม่ได้เบี้ยขยัน</option>
+                    </select>
+                    {(newEmp.diligenceBonus ?? 0) > 0 && (
+                      <input
+                        type="number"
+                        value={newEmp.diligenceBonus ?? 500}
+                        onChange={(e) =>
+                          setNewEmp({
+                            ...newEmp,
+                            diligenceBonus: Number(e.target.value) || 0,
+                          })
+                        }
+                        className="w-20 border border-slate-200 rounded-lg px-2 py-1.5"
+                      />
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">ประกันสังคม</label>
+                  <select
+                    value={newEmp.ssoEnabled === false ? 'no' : 'yes'}
+                    onChange={(e) =>
+                      setNewEmp({ ...newEmp, ssoEnabled: e.target.value === 'yes' })
+                    }
+                    className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white"
+                  >
+                    <option value="yes">ประกันสังคม</option>
+                    <option value="no">ไม่ประกันสังคม</option>
+                  </select>
+                </div>
+              </div>
+
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
@@ -1904,7 +1969,7 @@ export default function PayFlowPage() {
           </div>
         </div>
       )}
-
+      
       {editingEmp && (
         <div className="fixed inset-0 z-50 bg-slate-950/45 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-xl border border-slate-200 space-y-4">
