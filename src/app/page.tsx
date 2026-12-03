@@ -169,6 +169,8 @@ function calculateEmployeePayroll(
     const log = logs[makeLogKey(emp.id, dateStr)];
 
     if (!log) {
+      // รายเดือน: วันจันทร์-เสาร์ที่ไม่มีบันทึก ถือว่ามาทำงานตามปกติ
+      // รายวัน: ไม่นับวันที่ไม่มีการตอกบัตร/บันทึก
       if (!isSunday && emp.type === 'monthly') {
         presentDays += 1;
       }
@@ -189,6 +191,7 @@ function calculateEmployeePayroll(
             latePenaltyDays += 1;
           }
         }
+        // นับทุกวันที่ตอกบัตร/ลงสถานะว่ามาทำงาน (ปกติ + มาสาย) เป็น 1 วันเต็ม
         presentDays += 1;
         break;
       }
@@ -200,11 +203,6 @@ function calculateEmployeePayroll(
         personalLeaveDays += hrs / 8;
         if (emp.type === 'monthly') {
           unpaidLeaveHoursTotal += hrs;
-          if (hrs < 8) presentDays += 1;
-        } else {
-          if (hrs < 8) {
-            presentDays += (8 - hrs) / 8;
-          }
         }
         break;
       }
@@ -213,11 +211,6 @@ function calculateEmployeePayroll(
         sickNoCertDays += hrs / 8;
         if (emp.type === 'monthly') {
           unpaidLeaveHoursTotal += hrs;
-          if (hrs < 8) presentDays += 1;
-        } else {
-          if (hrs < 8) {
-            presentDays += (8 - hrs) / 8;
-          }
         }
         break;
       }
@@ -225,18 +218,30 @@ function calculateEmployeePayroll(
       case 'vacation': {
         const hrs = Math.min(8, Math.max(0.25, log.leaveHours ?? 8));
         paidLeaveDays += hrs / 8;
-        presentDays += emp.type === 'monthly' ? 1 : hrs / 8;
+        if (emp.type === 'daily') {
+          presentDays += hrs / 8;
+        }
         break;
       }
       case 'holiday':
-        if (emp.type === 'monthly') presentDays += 1;
+        if (emp.type === 'monthly') {
+          presentDays += 1;
+        }
         break;
     }
   }
 
+  // ปัดทศนิยม 2 ตำแหน่งกันเลข 7.750000000000001
+  presentDays = Math.round(presentDays * 100) / 100;
+  personalLeaveDays = Math.round(personalLeaveDays * 100) / 100;
+  sickNoCertDays = Math.round(sickNoCertDays * 100) / 100;
+  paidLeaveDays = Math.round(paidLeaveDays * 100) / 100;
+
   const dailyRate = emp.type === 'monthly' ? emp.rate / 30 : emp.rate;
   const hourlyRate = dailyRate / 8;
 
+  // รายวัน: ค่าแรงฐาน = วันมาทำงานจริง (ตามการตอกบัตร/สถานะ) x ค่าแรงรายวัน
+  // รายเดือน: ค่าแรงฐาน = เงินเดือนเต็ม แล้วไปหักตามยอดขาด/ลา/สาย
   const basePay = emp.type === 'monthly' ? emp.rate : presentDays * emp.rate;
   const absentDeduction = emp.type === 'monthly' ? absentDays * dailyRate : 0;
   const lateDeduction = latePenaltyDays * 2 * hourlyRate;
