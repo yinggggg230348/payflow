@@ -203,6 +203,11 @@ function calculateEmployeePayroll(
         personalLeaveDays += hrs / 8;
         if (emp.type === 'monthly') {
           unpaidLeaveHoursTotal += hrs;
+        } else {
+          // รายวัน: ลาไป hrs ชม. -> เวลาทำงานที่เหลือคือ (8 - hrs) ชม. คิดเป็น (8 - hrs) / 8 วัน
+          if (hrs < 8) {
+            presentDays += (8 - hrs) / 8;
+          }
         }
         break;
       }
@@ -211,15 +216,10 @@ function calculateEmployeePayroll(
         sickNoCertDays += hrs / 8;
         if (emp.type === 'monthly') {
           unpaidLeaveHoursTotal += hrs;
-        }
-        break;
-      }
-      case 'sick_cert':
-      case 'vacation': {
-        const hrs = Math.min(8, Math.max(0.25, log.leaveHours ?? 8));
-        paidLeaveDays += hrs / 8;
-        if (emp.type === 'daily') {
-          presentDays += hrs / 8;
+        } else {
+          if (hrs < 8) {
+            presentDays += (8 - hrs) / 8;
+          }
         }
         break;
       }
